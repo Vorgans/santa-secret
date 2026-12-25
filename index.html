@@ -30,6 +30,7 @@ header{position:relative}
 #knit{display:block;width:100%;background:var(--red)}
 
 button,.btn{font:700 16px/1.2 Figtree,system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.5;cursor:default}
 button:hover,.btn:hover{background:color-mix(in srgb,var(--line) 14%,transparent)}
 .go{background:var(--red);border-color:var(--red);color:#fff}
 .go:hover{background:var(--deep);border-color:var(--deep)}
@@ -153,7 +154,6 @@ dialog::backdrop{background:#24060fd9}
   <ul id="socks"></ul>
   <div class="in tools">
     <div class="row" id="prepTools">
-      <span class="note" id="sample">Prénoms d'exemple, à remplacer par les tiens.</span>
       <button id="clear">Vider les prénoms</button>
       <button id="paste" aria-expanded="false" aria-controls="listbox">Coller une liste</button>
       <button class="gotcode">J'ai reçu un code</button>
@@ -261,14 +261,21 @@ const MISSIONS=[
 'Fais deviner ton cadeau préféré de l\'an dernier en mimant.'];
 
 /* État */
-let S={people:['Mamie Jo','Papi René','Camille','Hugo','Léa','Tonton Marc'].map((n,i)=>({id:i+1,n})),next:7,ex:[],v:3,bud:0,day:'',dare:0,mis:false,sample:true,pairs:null,seen:[],sent:[],shown:false,snd:true};
+let S={people:[1,2,3].map(id=>({id,n:''})),next:4,ex:[],v:4,bud:0,day:'',dare:0,mis:false,pairs:null,seen:[],sent:[],shown:false,snd:true};
 const KEY='santa-secret-1';
 /* Avant la version 2, défi, mission et budget de 20 € étaient actifs d'office : on les remet à zéro, sauf pour un tirage déjà fait. */
 /* Avant la version 3, un duo d'exemple (personnes 1 et 2) était interdit d'office et pouvait bloquer le tirage : on l'enlève. */
-const migrate=()=>{
+const migrate=tire=>{
   if(S.v<2){if(S.dare===1)S.dare=0;if(S.bud===20)S.bud=0;S.mis=false}
   if(S.v<3)S.ex=S.ex.filter(e=>!(e[0]===1&&e[1]===2&&e[2]===1));
-  S.v=3;
+  /* Avant la version 4, six prénoms d'exemple étaient déjà inscrits : on efface ceux qui n'ont pas été modifiés, sauf s'ils ont servi à un tirage. */
+  if(S.v<4&&!tire){
+    const old=['Mamie Jo','Papi René','Camille','Hugo','Léa','Tonton Marc'];
+    if(S.sample)S.people=S.people.slice(0,3);
+    S.people.forEach(p=>{if(p.n===old[p.id-1])p.n=''});
+    S.ex=S.ex.filter(e=>[e[0],e[1]].every(id=>S.people.some(p=>p.id===id)));
+  }
+  delete S.sample;S.v=4;
 };
 const good=s=>s&&Array.isArray(s.people)&&s.people.length>=3&&Array.isArray(s.ex);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
@@ -372,7 +379,6 @@ function socks(){
 }
 function rules(){
   $('num').value=S.people.length;$('less').disabled=S.people.length<=3;$('more').disabled=S.people.length>=30;
-  $('sample').hidden=!S.sample;
   $('bud').value=S.bud||'';$('day').value=S.day;$('mis').checked=S.mis;$('both').checked=true;
   $('dareT').textContent=DARES[S.dare][0];$('dareD').textContent=DARES[S.dare][1];$('nodare').hidden=!S.dare;
   names();
@@ -385,7 +391,7 @@ function names(){
   $('exl').innerHTML=S.ex.map(([x,y,t],i)=>{const p=S.people.find(q=>q.id===x),q=S.people.find(q=>q.id===y);return`<li><span>${esc(label(p))} ${t?'et':'ne peut pas offrir à'} ${esc(label(q))}</span><button data-ex="${i}" aria-label="Autoriser de nouveau ce duo">Retirer</button></li>`}).join('');
   recap();
 }
-function recap(){$('drawerr').textContent='';$('allow').hidden=true;$('recap').textContent=`${S.people.length} participants${S.bud?`, budget ${S.bud} €`:''}`}
+function recap(){$('drawerr').textContent='';$('allow').hidden=true;$('clear').disabled=!S.people.some(p=>p.n.trim());$('recap').textContent=`${S.people.length} participants${S.bud?`, budget ${S.bud} €`:''}`}
 function after(){
   $('send').innerHTML=S.people.map(p=>`<li><span class="name">${esc(p.n)}</span><button data-copy="${p.id}">${S.sent.includes(p.id)?'Copié, recopier':'Copier le message'}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(p.id))}">WhatsApp</a></li>`).join('');
   $('all').hidden=S.shown;
@@ -463,12 +469,12 @@ function resize(n){n=Math.max(3,Math.min(30,Math.round(n)||S.people.length));con
 $('more').onclick=()=>{resize(S.people.length+1);$('n'+S.people.at(-1).id).focus()};
 $('less').onclick=()=>resize(S.people.length-1);
 $('num').onchange=e=>resize(+e.target.value);
-$('socks').addEventListener('input',e=>{const p=S.people.find(p=>p.id==e.target.dataset.id);if(!p)return;p.n=e.target.value;if(S.sample){S.sample=false;$('sample').hidden=true}e.target.classList.remove('bad');names();save()});
+$('socks').addEventListener('input',e=>{const p=S.people.find(p=>p.id==e.target.dataset.id);if(!p)return;p.n=e.target.value;e.target.classList.remove('bad');names();save()});
 $('socks').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;const a=[...$('socks').querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():$('more').click()});
 $('socks').addEventListener('click',e=>{const x=e.target.closest('[data-del]'),o=e.target.closest('.open');if(x)change('Chaussette décrochée',()=>drop(+x.dataset.del));if(o)reveal(secret(+o.dataset.id),+o.dataset.id)});
-$('clear').onclick=()=>{change('Prénoms vidés',()=>{S.people.forEach(p=>p.n='');S.ex=[];S.sample=false});$('n'+S.people[0].id).focus()};
+$('clear').onclick=()=>{change('Prénoms vidés',()=>{S.people.forEach(p=>p.n='');S.ex=[]});$('n'+S.people[0].id).focus()};
 $('paste').onclick=()=>{const h=$('listbox').hidden=!$('listbox').hidden;$('paste').setAttribute('aria-expanded',!h);if(!h)$('list').focus()};
-$('uselist').onclick=()=>{const l=$('list').value.split(/[\n,;]+/).map(x=>x.trim().slice(0,24)).filter(Boolean).slice(0,30);if(!l.length)return $('list').focus();change(l.length+(l.length>1?' prénoms accrochés':' prénom accroché'),()=>{S.people=l.map(n=>({id:S.next++,n}));while(S.people.length<3)add();S.ex=[];S.sample=false});$('list').value='';$('listbox').hidden=true;$('paste').setAttribute('aria-expanded',false)};
+$('uselist').onclick=()=>{const l=$('list').value.split(/[\n,;]+/).map(x=>x.trim().slice(0,24)).filter(Boolean).slice(0,30);if(!l.length)return $('list').focus();change(l.length+(l.length>1?' prénoms accrochés':' prénom accroché'),()=>{S.people=l.map(n=>({id:S.next++,n}));while(S.people.length<3)add();S.ex=[]});$('list').value='';$('listbox').hidden=true;$('paste').setAttribute('aria-expanded',false)};
 
 /* Règles */
 $('bud').oninput=e=>{S.bud=Math.max(0,Math.min(9999,Math.round(+e.target.value)||0));recap();save()};
@@ -507,14 +513,14 @@ function launch(){
   const order=S.people.map(p=>p.id);r.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
   if(S.mis){let m=[];r.forEach(p=>{if(!m.length)m=shuffle(MISSIONS.map((_,i)=>i));p.push(m.pop())})}
   S.people.forEach(p=>p.n=p.n.trim());
-  S.pairs=r;S.seen=[];S.sent=[];S.shown=false;S.sample=false;$('drawerr').textContent='';$('toast').hidden=true;render();
+  S.pairs=r;S.seen=[];S.sent=[];S.shown=false;$('drawerr').textContent='';$('toast').hidden=true;render();
   scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});jingle();
   if(!calm.matches){const gap=Math.min(220,2000/r.length);$('socks').style.setProperty('--gap',gap+'ms');const li=[...$('socks').children];li.forEach(x=>x.classList.add('drop'));setTimeout(()=>li.forEach(x=>x.classList.remove('drop')),gap*r.length+2000);
     knitWords(['HO HO','HO']);setTimeout(()=>knitWords(['SANTA','SECRET']),3800)}
 }
 $('draw').onclick=launch;
-$('redo').onclick=()=>ask('Refaire le tirage ?','Les secrets déjà découverts et les codes déjà envoyés ne seront plus valables.','Refaire le tirage',()=>{migrate();launch()});
-$('edit').onclick=()=>ask('Modifier les participants ?','Le tirage actuel sera effacé. Les prénoms et les règles restent.','Effacer le tirage',()=>{S.pairs=null;migrate();render()});
+$('redo').onclick=()=>ask('Refaire le tirage ?','Les secrets déjà découverts et les codes déjà envoyés ne seront plus valables.','Refaire le tirage',()=>{migrate(true);launch()});
+$('edit').onclick=()=>ask('Modifier les participants ?','Le tirage actuel sera effacé. Les prénoms et les règles restent.','Effacer le tirage',()=>{S.pairs=null;migrate(true);render()});
 $('all').onclick=()=>ask('Tout révéler ?','Tout le monde verra qui offre à qui.','Tout révéler',()=>{S.shown=true;after();save();confetti();tada()});
 $('send').onclick=async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const id=+b.dataset.copy,m=message(id);
   try{await navigator.clipboard.writeText(m);if(!S.sent.includes(id))S.sent.push(id);save();b.textContent='Copié, recopier';say(`Message pour ${nameOf(id)} copié`)}
