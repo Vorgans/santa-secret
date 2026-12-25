@@ -23,6 +23,10 @@ p{margin:0;max-width:62ch}
 .hid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [hidden]{display:none!important}
 .in{max-width:1180px;margin:auto;padding-inline:20px}
+header{position:relative}
+#snd{position:absolute;top:8px;right:max(10px,env(safe-area-inset-right));width:48px;height:48px;padding:0;border-radius:50%;background:#6d0817;border-color:#fff;color:#fff}
+#snd:hover{background:var(--fir)}
+#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
 #knit{display:block;width:100%;background:var(--red)}
 
 button,.btn{font:700 16px/1.2 Figtree,system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -96,7 +100,6 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 
 footer{background:var(--fir);color:#fff;padding-block:26px}
 footer .in{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between}
-footer button{color:#fff;border-color:#fff}
 
 dialog{border:0;border-radius:24px;padding:0;width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 28px);background:var(--snow);color:var(--ink);overflow:hidden auto}
 dialog::backdrop{background:#24060fd9}
@@ -129,6 +132,7 @@ dialog::backdrop{background:#24060fd9}
 <header>
 <h1 class="hid">Santa secret</h1>
 <canvas id="knit" aria-hidden="true"></canvas>
+<button id="snd" aria-label="Musique et sons" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z" fill="currentColor"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
 </header>
 <main>
 <section class="wall">
@@ -210,7 +214,7 @@ dialog::backdrop{background:#24060fd9}
 </section>
 </main>
 <div id="bar"><span id="recap"></span><span class="err" id="drawerr" role="alert"></span><button id="draw">Lancer le tirage</button></div>
-<footer><div class="in"><div><p>Les prénoms et le tirage restent dans ce navigateur. Rien n'est envoyé ailleurs.</p><p>© 2026 Christofer Cappeliez. Tous droits réservés.</p></div><button id="snd" aria-pressed="true">Son activé</button></div></footer>
+<footer><div class="in"><div><p>Les prénoms et le tirage restent dans ce navigateur. Rien n'est envoyé ailleurs.</p><p>© 2026 Christofer Cappeliez. Tous droits réservés.</p></div></div></footer>
 
 <dialog id="rev" aria-label="Ton secret"><div class="box" id="revbox"></div></dialog>
 <dialog id="ask" aria-labelledby="askT"><div class="box"><h3 id="askT"></h3><p id="askP"></p><div class="row"><button id="askN">Annuler</button><button class="go" id="askY"></button></div></div></dialog>
@@ -388,7 +392,7 @@ function render(){
   $('lead').textContent=d?'Les chaussettes sont pleines !':'Qui accroche sa chaussette ?';
   $('sub').textContent=d?'Chacun son tour, touche ta chaussette, sans regard indiscret.':'Une chaussette par personne. Écris les prénoms, lance le tirage, et chacun découvre en secret à qui il offre un cadeau.';
   d?after():rules();
-  $('snd').textContent=S.snd?'Son activé':'Son coupé';$('snd').setAttribute('aria-pressed',S.snd);
+  $('snd').setAttribute('aria-pressed',S.snd);
   save();
 }
 let back=null,tt;
@@ -409,17 +413,41 @@ function audio(){
   }
   return ac.state==='running'?null:ac.resume();
 }
+/* Chaque air a son propre volume, pour pouvoir le couper net quand un autre commence. */
+let bus;
+function hush(){if(!bus)return;const b=bus;bus=null;b.gain.setTargetAtTime(0,ac.currentTime,.05);setTimeout(()=>b.disconnect(),400)}
 function play(notes){
   if(!S.snd)return;
-  const go=()=>{const t0=ac.currentTime+.04;for(const[f,t,l]of notes)for(const[m,v]of[[1,.16],[2.76,.05],[5.4,.02]]){
+  const go=()=>{hush();const b=bus=ac.createGain();b.connect(out);const t0=ac.currentTime+.04;for(const[f,t,l,q=1]of notes)for(const[m,v]of[[1,.16],[2.76,.05],[5.4,.02]]){
     const o=ac.createOscillator(),g=ac.createGain(),at=t0+t;o.frequency.value=f*m;
-    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.01);g.gain.exponentialRampToValueAtTime(.0001,at+l);
-    o.connect(g).connect(out);o.start(at);o.stop(at+l)}};
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v*q,at+.01);g.gain.exponentialRampToValueAtTime(.0001,at+l);
+    o.connect(g).connect(b);o.start(at);o.stop(at+l)}};
   try{const w=audio();w?w.then(go,()=>{}):go()}catch{}
 }
 const bell=(f,t,l=.5)=>play([[f,t,l]]);
 const jingle=()=>{let t=0;const n=[];for(const[f,l]of[[659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1.5],[587,.5],[659,3]]){n.push([f*1.5,t,.5]);t+=l*.2}play(n)};
 const tada=()=>play([523,659,784,1047].map((f,i)=>[f*1.5,i*.09,.9]));
+
+/* Air d'accueil : « We Wish You a Merry Christmas » (traditionnel), en boîte à musique. Note puis durée en temps. */
+const HZ={D:587.33,E:659.26,F:739.99,G:783.99,A:880,B:987.77,C:1046.5,H:1174.66};
+const AIR='D1 G1 G.5 A.5 G.5 F.5 E1 E1 E1 A1 A.5 B.5 A.5 G.5 F1 D1 D1 B1 B.5 C.5 B.5 A.5 G1 E1 D.5 D.5 E1 A1 F1 G2 D1 G1 G1 G1 F2 F1 G1 F1 E1 D2 A1 B1 A1 G1 H1 D1 D.5 D.5 E1 A1 F1 G3';
+const BASS='GBH CEG AEG DFA BDF EGB CDF GBH GBH DFA CEG DFA GBH GBD CDF GBH';
+function welcome(){
+  const b=.31,n=[];let t=0;
+  for(const x of AIR.split(' ')){const d=+x.slice(1);n.push([HZ[x[0]],t*b,.5+d*.5]);t+=d}
+  BASS.split(' ').forEach((c,i)=>[...c].forEach((x,k)=>n.push([HZ[x]/2,(1+i*3+k)*b,.7,k?.3:.6])));
+  play(n);
+}
+/* Les navigateurs bloquent le son avant le premier geste : on essaie à l'ouverture, sinon au premier toucher. */
+let greeted=false;
+const GEST=['touchend','pointerup','click','keydown'];
+const greet=e=>{
+  if(greeted||!S.snd)return;
+  if(e?.target.closest?.('#snd,#draw,#spin,#parcel')){greeted=true;return}
+  try{Promise.resolve(audio()).then(()=>{if(!greeted&&S.snd&&ac.state==='running'){greeted=true;welcome()}},()=>{})}catch{}
+};
+for(const g of GEST)addEventListener(g,greet,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
 
 /* Participants */
 const add=()=>S.people.push({id:S.next++,n:''});
@@ -495,7 +523,7 @@ function confetti(){if(calm.matches)return;const h=$('rev').open?$('rev'):docume
 for(const b of document.querySelectorAll('.gotcode'))b.onclick=()=>{$('codeerr').textContent='';$('code').value='';$('codeD').showModal()};
 $('codeN').onclick=()=>$('codeD').close();
 $('codeY').onclick=()=>{const o=dec($('code').value);if(!o){$('codeerr').textContent='Ce code est incomplet. Recopie tout le message, jusqu\'à la dernière lettre.';return}$('codeD').close();reveal(o)};
-$('snd').onclick=()=>{S.snd=!S.snd;$('snd').textContent=S.snd?'Son activé':'Son coupé';$('snd').setAttribute('aria-pressed',S.snd);save();bell(1000,0)};
+$('snd').onclick=()=>{S.snd=!S.snd;$('snd').setAttribute('aria-pressed',S.snd);save();if(S.snd)welcome();else hush();say(S.snd?'Musique et sons activés':'Musique et sons coupés')};
 
 /* Démarrage */
 function start(d){
@@ -504,6 +532,7 @@ function start(d){
   garland();render();build();castOn();
   let w=cv.clientWidth;const ro=new ResizeObserver(()=>{if(cv.clientWidth!==w){w=cv.clientWidth;rowsShown=999;build()}});ro.observe(cv);
   setInterval(snow,170);
+  greet();
 }
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start(hot?.data);
