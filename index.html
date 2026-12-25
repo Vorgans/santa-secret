@@ -498,6 +498,7 @@ function blocked(ex,pick=-1){
 
 /* Tirage */
 function launch(){
+  $('toast').hidden=true;
   const seen=new Map(),bad=[];let empty=0;
   S.people.forEach(p=>{const k=p.n.trim().toLocaleLowerCase('fr');if(!k){empty++;bad.push(p)}else if(seen.has(k))bad.push(p);seen.set(k,1)});
   if(bad.length){$('drawerr').textContent=empty?`Il manque ${empty} prénom${empty>1?'s':''}.`:'Deux personnes ont le même prénom : ajoute une initiale.';bad.forEach(p=>$('n'+p.id).classList.add('bad'));$('n'+bad[0].id).focus();return}
