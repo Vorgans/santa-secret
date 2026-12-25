@@ -89,7 +89,9 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 #bar{position:sticky;bottom:0;z-index:5;background:var(--red);color:#fff;padding:8px max(20px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;align-items:center}
 #bar button{background:var(--sun);border-color:var(--sun);color:#3a0714;font-size:18px;padding-inline:28px;min-height:50px}
 #bar button:hover{background:#ffd96e}
-#bar .err{color:#fff}
+#bar .err{color:#fff;text-align:center;max-width:52ch}
+#bar #allow{background:transparent;border-color:#fff;color:#fff;font-size:16px;min-height:44px;padding-inline:18px}
+#bar #allow:hover{background:var(--deep)}
 
 #send{list-style:none;margin:18px 0 0;padding:0}
 #send li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 35%,transparent)}
@@ -213,7 +215,7 @@ dialog::backdrop{background:#24060fd9}
   </div>
 </section>
 </main>
-<div id="bar"><span id="recap"></span><span class="err" id="drawerr" role="alert"></span><button id="draw">Lancer le tirage</button></div>
+<div id="bar"><span id="recap"></span><span class="err" id="drawerr" role="alert"></span><button id="allow" hidden>Autoriser ce duo</button><button id="draw">Lancer le tirage</button></div>
 <footer><div class="in"><div><p>Les prénoms et le tirage restent dans ce navigateur. Rien n'est envoyé ailleurs.</p><p>© 2026 Christofer Cappeliez. Tous droits réservés.</p></div></div></footer>
 
 <dialog id="rev" aria-label="Ton secret"><div class="box" id="revbox"></div></dialog>
@@ -259,10 +261,15 @@ const MISSIONS=[
 'Fais deviner ton cadeau préféré de l\'an dernier en mimant.'];
 
 /* État */
-let S={people:['Mamie Jo','Papi René','Camille','Hugo','Léa','Tonton Marc'].map((n,i)=>({id:i+1,n})),next:7,ex:[[1,2,1]],v:2,bud:0,day:'',dare:0,mis:false,sample:true,pairs:null,seen:[],sent:[],shown:false,snd:true};
+let S={people:['Mamie Jo','Papi René','Camille','Hugo','Léa','Tonton Marc'].map((n,i)=>({id:i+1,n})),next:7,ex:[],v:3,bud:0,day:'',dare:0,mis:false,sample:true,pairs:null,seen:[],sent:[],shown:false,snd:true};
 const KEY='santa-secret-1';
 /* Avant la version 2, défi, mission et budget de 20 € étaient actifs d'office : on les remet à zéro, sauf pour un tirage déjà fait. */
-const migrate=()=>{if(S.v>=2)return;if(S.dare===1)S.dare=0;if(S.bud===20)S.bud=0;S.mis=false;S.v=2};
+/* Avant la version 3, un duo d'exemple (personnes 1 et 2) était interdit d'office et pouvait bloquer le tirage : on l'enlève. */
+const migrate=()=>{
+  if(S.v<2){if(S.dare===1)S.dare=0;if(S.bud===20)S.bud=0;S.mis=false}
+  if(S.v<3)S.ex=S.ex.filter(e=>!(e[0]===1&&e[1]===2&&e[2]===1));
+  S.v=3;
+};
 const good=s=>s&&Array.isArray(s.people)&&s.people.length>=3&&Array.isArray(s.ex);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const nameOf=id=>S.people.find(p=>p.id===id)?.n.trim()||'';
@@ -378,7 +385,7 @@ function names(){
   $('exl').innerHTML=S.ex.map(([x,y,t],i)=>{const p=S.people.find(q=>q.id===x),q=S.people.find(q=>q.id===y);return`<li><span>${esc(label(p))} ${t?'et':'ne peut pas offrir à'} ${esc(label(q))}</span><button data-ex="${i}" aria-label="Autoriser de nouveau ce duo">Retirer</button></li>`}).join('');
   recap();
 }
-function recap(){$('recap').textContent=`${S.people.length} participants${S.bud?`, budget ${S.bud} €`:''}`}
+function recap(){$('drawerr').textContent='';$('allow').hidden=true;$('recap').textContent=`${S.people.length} participants${S.bud?`, budget ${S.bud} €`:''}`}
 function after(){
   $('send').innerHTML=S.people.map(p=>`<li><span class="name">${esc(p.n)}</span><button data-copy="${p.id}">${S.sent.includes(p.id)?'Copié, recopier':'Copier le message'}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(p.id))}">WhatsApp</a></li>`).join('');
   $('all').hidden=S.shown;
@@ -456,7 +463,7 @@ function resize(n){n=Math.max(3,Math.min(30,Math.round(n)||S.people.length));con
 $('more').onclick=()=>{resize(S.people.length+1);$('n'+S.people.at(-1).id).focus()};
 $('less').onclick=()=>resize(S.people.length-1);
 $('num').onchange=e=>resize(+e.target.value);
-$('socks').addEventListener('input',e=>{const p=S.people.find(p=>p.id==e.target.dataset.id);if(!p)return;p.n=e.target.value;if(S.sample){S.sample=false;$('sample').hidden=true}e.target.classList.remove('bad');$('drawerr').textContent='';names();save()});
+$('socks').addEventListener('input',e=>{const p=S.people.find(p=>p.id==e.target.dataset.id);if(!p)return;p.n=e.target.value;if(S.sample){S.sample=false;$('sample').hidden=true}e.target.classList.remove('bad');names();save()});
 $('socks').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;const a=[...$('socks').querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():$('more').click()});
 $('socks').addEventListener('click',e=>{const x=e.target.closest('[data-del]'),o=e.target.closest('.open');if(x)change('Chaussette décrochée',()=>drop(+x.dataset.del));if(o)reveal(secret(+o.dataset.id),+o.dataset.id)});
 $('clear').onclick=()=>{change('Prénoms vidés',()=>{S.people.forEach(p=>p.n='');S.ex=[];S.sample=false});$('n'+S.people[0].id).focus()};
@@ -475,9 +482,19 @@ $('addex').onclick=()=>{const a=+$('exa').value,b=+$('exb').value,t=$('both').ch
   $('exerr').textContent=a===b?'Choisis deux personnes différentes.':have.has(a+'>'+b)&&(!t||have.has(b+'>'+a))?'Ce duo est déjà interdit.':'';
   if($('exerr').textContent)return;
   const ex=[...S.ex,[a,b,t]];
-  if(!drawPairs(S.people.map(p=>p.id),ex)){$('exerr').textContent='Avec ce duo en plus, aucun tirage ne serait possible. Retire un autre duo ou ajoute des participants.';return}
+  if(!drawPairs(S.people.map(p=>p.id),ex)){$('exerr').textContent=blocked(ex,ex.length-1)[0]+' Ajoute une personne'+(t&&drawPairs(S.people.map(p=>p.id),[...S.ex,[a,b,0]])?', ou décoche « Dans les deux sens ».':' ou retire un autre duo.');return}
   S.ex=ex;names();save()};
 $('exl').onclick=e=>{const b=e.target.closest('[data-ex]');if(b){S.ex.splice(+b.dataset.ex,1);$('exerr').textContent='';names();save()}};
+
+/* Explique pourquoi le tirage est impossible, et quel duo suffit à le débloquer (-1 si aucun seul). */
+function blocked(ex,pick=-1){
+  const ids=S.people.map(p=>p.id),n=ids.length,who=id=>label(S.people.find(p=>p.id===id));
+  const i=pick>=0?pick:ex.findIndex((_,k)=>drawPairs(ids,ex.filter((_,j)=>j!==k)));
+  if(i<0)return[`Avec ${n} participants, il y a trop de duos interdits pour que chacun ait quelqu'un à qui offrir. Retires-en quelques-uns ou ajoute une personne.`,-1];
+  const[a,b,two]=ex[i];
+  if(n===3&&two)return[`À 3, le tirage est impossible si ${who(a)} et ${who(b)} forment un duo interdit : il ne leur resterait que ${who(ids.find(x=>x!==a&&x!==b))} à qui offrir un cadeau.`,i];
+  return[`Avec ${n} participants, le tirage est impossible si ${who(a)} ${two?`et ${who(b)} forment un duo interdit`:`ne peut pas offrir à ${who(b)}`}.`,i];
+}
 
 /* Tirage */
 function launch(){
@@ -485,7 +502,7 @@ function launch(){
   S.people.forEach(p=>{const k=p.n.trim().toLocaleLowerCase('fr');if(!k){empty++;bad.push(p)}else if(seen.has(k))bad.push(p);seen.set(k,1)});
   if(bad.length){$('drawerr').textContent=empty?`Il manque ${empty} prénom${empty>1?'s':''}.`:'Deux personnes ont le même prénom : ajoute une initiale.';bad.forEach(p=>$('n'+p.id).classList.add('bad'));$('n'+bad[0].id).focus();return}
   const r=drawPairs(S.people.map(p=>p.id),S.ex);
-  if(!r){$('drawerr').textContent='Trop de duos interdits : aucun tirage possible. Retires-en un.';return}
+  if(!r){const[m,i]=blocked(S.ex);$('drawerr').textContent=i<0?m:m+' Autorise ce duo ou ajoute une personne.';$('allow').hidden=i<0;$('allow').onclick=()=>change('Duo autorisé',()=>S.ex.splice(i,1));return}
   const order=S.people.map(p=>p.id);r.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
   if(S.mis){let m=[];r.forEach(p=>{if(!m.length)m=shuffle(MISSIONS.map((_,i)=>i));p.push(m.pop())})}
   S.people.forEach(p=>p.n=p.n.trim());
