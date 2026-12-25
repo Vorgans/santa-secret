@@ -169,6 +169,7 @@ dialog::backdrop{background:#24060fd9}
     </div>
     <div class="row" id="doneTools" hidden>
       <button id="redo">Refaire le tirage</button>
+      <button class="save">Sauvegarder le tirage</button>
       <button id="edit">Modifier les participants</button>
     </div>
   </div>
@@ -207,11 +208,15 @@ dialog::backdrop{background:#24060fd9}
   <div class="in cols" style="margin-top:0">
     <div>
       <h2>Quelqu'un est loin ?</h2>
-      <p style="margin-top:10px">Envoie-lui son message. Le nom y est caché dans un code, donc tu peux l'envoyer sans rien découvrir.</p>
+      <p style="margin-top:10px">Envoie-lui son lien personnel. Le nom n'y est pas lisible, donc tu peux l'envoyer sans rien découvrir, à condition de ne pas l'ouvrir.</p>
       <ul id="send"></ul>
     </div>
     <div>
-      <h2>La grande révélation</h2>
+      <h2>Retrouver ce tirage plus tard</h2>
+      <p style="margin:10px 0 16px">Ton téléphone peut effacer le tirage au bout de quelques jours. Copie ce lien dans tes notes : il rouvre le tirage sur n'importe quel appareil. Garde-le pour toi, il contient tous les secrets.</p>
+      <button class="save">Copier le lien de sauvegarde</button>
+      <p class="note" id="saved" style="margin-top:8px"></p>
+      <h2 style="margin-top:40px">La grande révélation</h2>
       <p style="margin:10px 0 16px">Une fois tous les cadeaux ouverts, affiche qui offrait à qui.</p>
       <button id="all">Tout révéler</button>
       <ul id="chain"></ul>
@@ -220,12 +225,12 @@ dialog::backdrop{background:#24060fd9}
 </section>
 </main>
 <div id="bar"><span id="recap"></span><span class="err" id="drawerr" role="alert"></span><button id="allow" hidden>Autoriser ce duo</button><button id="draw">Lancer le tirage</button></div>
-<footer><div class="in"><div><p>Les prénoms et le tirage restent dans ce navigateur. Rien n'est envoyé ailleurs.</p><p>© 2026 Christofer Cappeliez. Tous droits réservés.</p></div></div></footer>
+<footer><div class="in"><div><p>Les prénoms et le tirage restent dans ce navigateur et dans les liens que tu partages.</p><p>© 2026 Christofer Cappeliez. Tous droits réservés.</p></div></div></footer>
 
 <dialog id="rev" aria-label="Ton secret"><div class="box" id="revbox"></div></dialog>
 <dialog id="ask" aria-labelledby="askT"><div class="box"><h3 id="askT"></h3><p id="askP"></p><div class="row"><button id="askN">Annuler</button><button class="go" id="askY"></button></div></div></dialog>
 <dialog id="codeD" aria-labelledby="codeT"><div class="box"><h3 id="codeT">Découvrir mon secret</h3><label for="code">Colle ici tout le message reçu</label><textarea id="code"></textarea><p class="err" id="codeerr" role="alert"></p><div class="row"><button id="codeN">Fermer</button><button class="go" id="codeY">Ouvrir mon cadeau</button></div></div></dialog>
-<dialog id="msgD" aria-labelledby="msgT"><div class="box"><h3 id="msgT">Message à copier</h3><textarea id="msg" readonly></textarea><button id="msgN">Fermer</button></div></dialog>
+<dialog id="msgD" aria-labelledby="msgT"><div class="box"><h3 id="msgT">À copier</h3><textarea id="msg" readonly></textarea><button id="msgN">Fermer</button></div></dialog>
 <div id="toast" role="status" hidden><span id="toastT"></span><button id="undo">Annuler</button></div>
 
 <script>
@@ -233,8 +238,8 @@ dialog::backdrop{background:#24060fd9}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
-/* Adresse mise dans les messages : celle du site sur GitHub Pages, sinon celle de la page Claude. */
-const SITE=location.hostname.endsWith('.github.io')?location.origin+location.pathname:'https://claude.ai/artifact/TRjL6P5PefWquEojtHkpmk';
+/* Adresse mise dans les messages : celle du site ouvert s'il est sur GitHub Pages, sinon l'adresse publique. */
+const SITE=location.hostname.endsWith('.github.io')?location.origin+location.pathname:'https://vorgans.github.io/santa-secret/';
 
 /* L'ordre de ces deux listes compte : les codes déjà envoyés y font référence. Ajouter à la fin seulement. */
 const DARES=[
@@ -303,19 +308,30 @@ function drawPairs(ids,ex){
 /* Codes à distance : base 32, pour survivre aux messageries */
 const AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const mix=(b,k)=>b.map((x,i)=>x^((k*31+i*73+41)&255));
-function enc(o){
+function pack(tag,o){
   const raw=[...new TextEncoder().encode(JSON.stringify(o))],k=rnd(256),b=[k,raw.reduce((s,x)=>(s*33+x)&255,7),...mix(raw,k)];
   let out='',v=0,n=0;for(const x of b){v=v<<8|x;n+=8;while(n>=5){n-=5;out+=AB[v>>n&31]}v&=(1<<n)-1}
-  if(n)out+=AB[v<<5-n&31];return'NOEL-'+out;
+  if(n)out+=AB[v<<5-n&31];return tag+'-'+out;
 }
-function dec(t){
-  const m=/NOEL-([A-HJ-NP-Z2-9]{10,})/i.exec(t);if(!m)return null;
+function unpack(tag,t){
+  const m=new RegExp(tag+'-([A-HJ-NP-Z2-9]{10,})','i').exec(t);if(!m)return null;
   const b=[];let v=0,n=0;for(const c of m[1].toUpperCase()){v=v<<5|AB.indexOf(c);n+=5;if(n>=8){n-=8;b.push(v>>n&255);v&=(1<<n)-1}}
   const raw=mix(b.slice(2),b[0]);if(raw.reduce((s,x)=>(s*33+x)&255,7)!==b[1])return null;
-  try{const o=JSON.parse(new TextDecoder().decode(new Uint8Array(raw)));return Array.isArray(o)&&typeof o[0]==='string'&&typeof o[1]==='string'?o:null}catch{return null}
+  try{return JSON.parse(new TextDecoder().decode(new Uint8Array(raw)))}catch{return null}
+}
+const enc=o=>pack('NOEL',o);
+const dec=t=>{const o=unpack('NOEL',t);return Array.isArray(o)&&typeof o[0]==='string'&&typeof o[1]==='string'?o:null};
+/* Sauvegarde : tout le tirage dans un lien. [version, prénoms, rang du destinataire, missions, budget, défi, jour, duos] */
+const backup=()=>{const at=id=>S.people.findIndex(p=>p.id===id),by=S.people.map(p=>S.pairs.find(x=>x[0]===p.id));
+  return pack('TIRAGE',[1,S.people.map(p=>p.n),by.map(x=>at(x[1])),by[0].length>2?by.map(x=>x[2]):0,S.bud||0,S.dare,S.day,S.ex.map(e=>[at(e[0]),at(e[1]),e[2]])])};
+function readBackup(t){
+  const o=unpack('TIRAGE',t);if(!Array.isArray(o)||o[0]!==1)return null;
+  const[,n,to,m,bud,dare,day,ex]=o,k=n?.length,ok=i=>Number.isInteger(i)&&i>=0&&i<k;
+  if(!(k>=3&&k<=30)||!n.every(x=>typeof x==='string')||to?.length!==k||!to.every((x,i)=>ok(x)&&x!==i)||new Set(to).size!==k||!Array.isArray(ex)||!ex.every(e=>ok(e[0])&&ok(e[1])))return null;
+  return{people:n.map((x,i)=>({id:i+1,n:x})),next:k+1,ex:ex.map(e=>[e[0]+1,e[1]+1,e[2]?1:0]),v:4,bud:+bud||0,day:typeof day==='string'?day:'',dare:DARES[dare]?dare:0,mis:!!m,pairs:to.map((x,i)=>m?[i+1,x+1,m[i]]:[i+1,x+1]),seen:[],sent:[],shown:false,saved:true};
 }
 const secret=id=>{const p=S.pairs.find(x=>x[0]===id);return[nameOf(id),nameOf(p[1]),S.bud||0,S.dare,p[2]??-1,S.day]};
-const message=id=>`Coucou ${nameOf(id)} ! Le tirage du Santa secret est fait.\nOuvre ${SITE}, touche « J'ai reçu un code » et colle tout ce message pour découvrir à qui tu offres un cadeau.\n\n${enc(secret(id))}`;
+const message=id=>`Coucou ${nameOf(id)} ! Le tirage du Santa secret est fait. Touche ce lien pour découvrir à qui tu offres un cadeau :\n${SITE}#${enc(secret(id))}\n\nGarde ce message pour retrouver le nom plus tard. Si le lien ne marche pas, ouvre ${SITE}, touche « J'ai reçu un code » et colle tout ce message.`;
 
 /* Pull tricoté */
 const F={S:'01111 10000 10000 01110 00001 00001 11110',A:'01110 10001 10001 11111 10001 10001 10001',N:'10001 11001 11001 10101 10011 10011 10001',T:'11111 00100 00100 00100 00100 00100 00100',E:'11111 10000 10000 11110 10000 10000 11111',C:'01111 10000 10000 10000 10000 10000 01111',R:'11110 10001 10001 11110 10100 10010 10001',H:'10001 10001 10001 11111 10001 10001 10001',O:'01110 10001 10001 10001 10001 10001 01110'};
@@ -398,6 +414,7 @@ function names(){
 function recap(){$('drawerr').textContent='';$('allow').hidden=true;$('clear').disabled=!S.people.some(p=>p.n.trim());$('recap').textContent=`${S.people.length} participants${S.bud?`, budget ${S.bud} €`:''}`}
 function after(){
   $('send').innerHTML=S.people.map(p=>`<li><span class="name">${esc(p.n)}<small>${S.sent.includes(p.id)?'Message préparé':''}</small></span><button data-copy="${p.id}">Copier le message</button><a class="btn" data-wa="${p.id}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(p.id))}">WhatsApp</a></li>`).join('');
+  $('saved').textContent=S.saved?'Lien copié. Si tu refais le tirage, il faudra en copier un nouveau.':'Pas encore copié.';
   $('all').textContent=S.shown?'Cacher la liste':'Tout révéler';
   $('chain').innerHTML=S.shown?S.pairs.map(([a,b])=>`<li><b>${esc(nameOf(a))}</b> offre à <b>${esc(nameOf(b))}</b></li>`).join(''):'';
 }
@@ -518,7 +535,7 @@ function launch(){
   const order=S.people.map(p=>p.id);r.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
   if(S.mis){let m=[];r.forEach(p=>{if(!m.length)m=shuffle(MISSIONS.map((_,i)=>i));p.push(m.pop())})}
   S.people.forEach(p=>p.n=p.n.trim());
-  S.pairs=r;S.seen=[];S.sent=[];S.shown=false;$('drawerr').textContent='';$('toast').hidden=true;render();
+  S.pairs=r;S.seen=[];S.sent=[];S.saved=false;S.shown=false;$('drawerr').textContent='';$('toast').hidden=true;render();
   scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});jingle();
   if(!calm.matches){const gap=Math.min(220,2000/r.length);$('socks').style.setProperty('--gap',gap+'ms');const li=[...$('socks').children];li.forEach(x=>x.classList.add('drop'));setTimeout(()=>li.forEach(x=>x.classList.remove('drop')),gap*r.length+2000);
     knitWords(['HO HO','HO']);setTimeout(()=>knitWords(['SANTA','SECRET']),3800)}
@@ -529,8 +546,12 @@ $('edit').onclick=()=>ask('Modifier les participants ?','Le tirage actuel sera e
 $('all').onclick=()=>S.shown?(S.shown=false,after(),save()):ask('Tout révéler ?','Tout le monde verra qui offre à qui.','Tout révéler',()=>{S.shown=true;after();save();confetti();tada()});
 const mark=(id,el)=>{if(!S.sent.includes(id))S.sent.push(id);save();el.closest('li').querySelector('small').textContent='Message préparé'};
 $('send').onclick=async e=>{const w=e.target.closest('[data-wa]');if(w)mark(+w.dataset.wa,w);const b=e.target.closest('[data-copy]');if(!b)return;const id=+b.dataset.copy,m=message(id);
-  try{await navigator.clipboard.writeText(m);mark(id,b);say(`Message pour ${nameOf(id)} copié`)}
-  catch{$('msg').value=m;$('msgD').showModal();$('msg').select()}};
+  await copy(m,`Message pour ${nameOf(id)} copié`);mark(id,b)};
+async function copy(m,ok){
+  try{await navigator.clipboard.writeText(m);say(ok)}
+  catch{$('msg').value=m;$('msgD').showModal();$('msg').select()}
+}
+for(const b of document.querySelectorAll('.save'))b.onclick=async()=>{await copy(SITE+'#'+backup(),'Lien de sauvegarde copié : colle-le dans tes notes');S.saved=true;after();save()};
 $('msgN').onclick=()=>$('msgD').close();
 
 /* Révélation */
@@ -550,9 +571,26 @@ function reveal(o,id){
 }
 $('rev').addEventListener('close',()=>{$('revbox').innerHTML='';if(S.pairs)socks()});
 function confetti(){if(calm.matches)return;const h=$('rev').open?$('rev'):document.body;for(let i=0;i<46;i++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:${rnd(100)}vw;background:${['#ffc93c','#fff','#2f8f5f','#e2707f'][i%4]};--dx:${rnd(160)-80}px;animation-delay:${rnd(600)}ms`;h.append(b);setTimeout(()=>b.remove(),3400)}}
-for(const b of document.querySelectorAll('.gotcode'))b.onclick=()=>{$('codeerr').textContent='';$('code').value='';$('codeD').showModal()};
+for(const b of document.querySelectorAll('.gotcode'))b.onclick=()=>openCode();
 $('codeN').onclick=()=>$('codeD').close();
-$('codeY').onclick=()=>{const o=dec($('code').value);if(!o){$('codeerr').textContent='Ce code est incomplet. Recopie tout le message, jusqu\'à la dernière lettre.';return}$('codeD').close();reveal(o)};
+const openCode=()=>{$('codeerr').textContent='';$('code').value='';$('codeD').showModal()};
+/* Ouvre un lien personnel ou une sauvegarde. Renvoie false si le texte n'en contient pas de valable. */
+function openSecret(txt){
+  const b=readBackup(txt),o=b?null:dec(txt);if(!b&&!o)return false;
+  for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  if(o){reveal(o);return true}
+  const go=()=>{S={...S,...b};render();scrollTo({top:0});say('Tirage retrouvé')};
+  S.pairs||S.people.some(p=>p.n.trim())?ask('Retrouver le tirage sauvegardé ?',`Le tirage de ${b.people.length} personnes remplacera ce qui est affiché sur cet appareil.`,'Retrouver le tirage',go):go();
+  return true;
+}
+$('codeY').onclick=()=>{if(!openSecret($('code').value))$('codeerr').textContent='Ce code est incomplet. Recopie tout le message, jusqu\'à la dernière lettre.'};
+/* Le code est retiré de l'adresse dès l'ouverture, pour ne pas rester affiché. */
+function route(){
+  const h=location.hash;if(!/^#(NOEL|TIRAGE)-/i.test(h))return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  if(!openSecret(h)){openCode();$('codeerr').textContent='Ce lien est incomplet. Demande qu\'on te renvoie le message, ou colle-le ici en entier.'}
+}
+addEventListener('hashchange',route);
 $('snd').onclick=()=>{S.snd=!S.snd;$('snd').setAttribute('aria-pressed',S.snd);save();if(S.snd)welcome();else hush();say(S.snd?'Musique et sons activés':'Musique et sons coupés')};
 
 /* Démarrage */
@@ -563,6 +601,7 @@ function start(d){
   let w=cv.clientWidth;const ro=new ResizeObserver(()=>{if(cv.clientWidth!==w){w=cv.clientWidth;rowsShown=999;build()}});ro.observe(cv);
   setInterval(snow,170);
   greet();
+  route();
 }
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start(hot?.data);
