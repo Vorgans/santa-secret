@@ -48,6 +48,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 .top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between}
 .top>div:first-child{flex:1 1 380px}
 .top p{margin-top:8px}
+.guest{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-weight:600}
 .count{display:flex;align-items:center;gap:10px}
 .count button{width:52px;height:52px;font-size:26px;padding:0;border-radius:50%}
 .count input{width:76px;height:60px;text-align:center;font:800 32px/1 Grandstander,sans-serif;padding:6px 0 0;appearance:textfield;-moz-appearance:textfield}
@@ -97,6 +98,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 #send{list-style:none;margin:18px 0 0;padding:0}
 #send li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 35%,transparent)}
 #send .name{font-size:19px;font-weight:800;flex:1 1 120px;overflow-wrap:anywhere}
+#send small{display:block;font:14px/1.4 Figtree,system-ui,sans-serif;color:var(--soft)}
 #chain{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 32px}
 #chain li{padding:9px 0;overflow-wrap:anywhere;border-bottom:1px solid color-mix(in srgb,var(--line) 35%,transparent)}
 #chain b{font:800 18px Grandstander,sans-serif}
@@ -126,6 +128,7 @@ dialog::backdrop{background:#24060fd9}
 @keyframes fall{to{transform:translate(var(--dx),105vh) rotate(800deg)}}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:8;background:var(--fir);color:#fff;border-radius:14px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 28px);min-height:48px}
 #toast button{color:#fff;border-color:#fff}
+@media(max-width:560px){#send .name{flex-basis:100%}#send li{justify-content:flex-start}}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:359px){#socks li{width:148px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
@@ -143,6 +146,7 @@ dialog::backdrop{background:#24060fd9}
     <div>
       <h2 id="lead">Qui accroche sa chaussette ?</h2>
       <p id="sub">Une chaussette par personne. Écris les prénoms, lance le tirage, et chacun découvre en secret à qui il offre un cadeau.</p>
+      <p class="guest">On t'a envoyé un message ? <button class="gotcode">J'ai reçu un code</button></p>
     </div>
     <div class="count" id="count" role="group" aria-label="Nombre de participants">
       <button id="less" aria-label="Enlever une personne">−</button>
@@ -156,7 +160,7 @@ dialog::backdrop{background:#24060fd9}
     <div class="row" id="prepTools">
       <button id="clear">Vider les prénoms</button>
       <button id="paste" aria-expanded="false" aria-controls="listbox">Coller une liste</button>
-      <button class="gotcode">J'ai reçu un code</button>
+      <button id="goopt">Options et duos interdits</button>
     </div>
     <div id="listbox" hidden>
       <label for="list">Un prénom par ligne, ou séparés par des virgules</label>
@@ -166,7 +170,6 @@ dialog::backdrop{background:#24060fd9}
     <div class="row" id="doneTools" hidden>
       <button id="redo">Refaire le tirage</button>
       <button id="edit">Modifier les participants</button>
-      <button class="gotcode">J'ai reçu un code</button>
     </div>
   </div>
 </section>
@@ -174,9 +177,10 @@ dialog::backdrop{background:#24060fd9}
 <section class="rules" id="prep">
   <div class="in">
     <h2>Les règles de la famille</h2>
+    <p style="margin-top:8px">Tout est facultatif : tu peux lancer le tirage sans rien régler ici.</p>
     <div class="cols">
       <div class="stack">
-        <h3>Le défi cadeau, si vous voulez</h3>
+        <h3>Le défi cadeau</h3>
         <div class="dare" aria-live="polite"><b id="dareT"></b><span id="dareD"></span></div>
         <div class="row"><button id="spin">Tirer un défi au hasard</button><button id="nodare">Sans défi</button></div>
         <label class="check"><input type="checkbox" id="mis"> Ajouter une mission de lutin pour chacun</label>
@@ -393,8 +397,8 @@ function names(){
 }
 function recap(){$('drawerr').textContent='';$('allow').hidden=true;$('clear').disabled=!S.people.some(p=>p.n.trim());$('recap').textContent=`${S.people.length} participants${S.bud?`, budget ${S.bud} €`:''}`}
 function after(){
-  $('send').innerHTML=S.people.map(p=>`<li><span class="name">${esc(p.n)}</span><button data-copy="${p.id}">${S.sent.includes(p.id)?'Copié, recopier':'Copier le message'}</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(p.id))}">WhatsApp</a></li>`).join('');
-  $('all').hidden=S.shown;
+  $('send').innerHTML=S.people.map(p=>`<li><span class="name">${esc(p.n)}<small>${S.sent.includes(p.id)?'Message préparé':''}</small></span><button data-copy="${p.id}">Copier le message</button><a class="btn" data-wa="${p.id}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(p.id))}">WhatsApp</a></li>`).join('');
+  $('all').textContent=S.shown?'Cacher la liste':'Tout révéler';
   $('chain').innerHTML=S.shown?S.pairs.map(([a,b])=>`<li><b>${esc(nameOf(a))}</b> offre à <b>${esc(nameOf(b))}</b></li>`).join(''):'';
 }
 function render(){
@@ -403,7 +407,7 @@ function render(){
   if(d)$('listbox').hidden=true;
   for(const i of['doneTools','after'])$(i).hidden=!d;
   $('lead').textContent=d?'Les chaussettes sont pleines !':'Qui accroche sa chaussette ?';
-  $('sub').textContent=d?'Chacun son tour, touche ta chaussette, sans regard indiscret.':'Une chaussette par personne. Écris les prénoms, lance le tirage, et chacun découvre en secret à qui il offre un cadeau.';
+  $('sub').textContent=d?'Faites passer cet écran : chacun touche sa chaussette, à l\'abri des regards. Pour les absents, envoie un message depuis la liste plus bas.':'Une chaussette par personne. Écris les prénoms, lance le tirage, et chacun découvre en secret à qui il offre un cadeau.';
   d?after():rules();
   $('snd').setAttribute('aria-pressed',S.snd);
   save();
@@ -472,6 +476,7 @@ $('num').onchange=e=>resize(+e.target.value);
 $('socks').addEventListener('input',e=>{const p=S.people.find(p=>p.id==e.target.dataset.id);if(!p)return;p.n=e.target.value;e.target.classList.remove('bad');names();save()});
 $('socks').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;const a=[...$('socks').querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():$('more').click()});
 $('socks').addEventListener('click',e=>{const x=e.target.closest('[data-del]'),o=e.target.closest('.open');if(x)change('Chaussette décrochée',()=>drop(+x.dataset.del));if(o)reveal(secret(+o.dataset.id),+o.dataset.id)});
+$('goopt').onclick=()=>$('prep').scrollIntoView({behavior:calm.matches?'auto':'smooth'});
 $('clear').onclick=()=>{change('Prénoms vidés',()=>{S.people.forEach(p=>p.n='');S.ex=[]});$('n'+S.people[0].id).focus()};
 $('paste').onclick=()=>{const h=$('listbox').hidden=!$('listbox').hidden;$('paste').setAttribute('aria-expanded',!h);if(!h)$('list').focus()};
 $('uselist').onclick=()=>{const l=$('list').value.split(/[\n,;]+/).map(x=>x.trim().slice(0,24)).filter(Boolean).slice(0,30);if(!l.length)return $('list').focus();change(l.length+(l.length>1?' prénoms accrochés':' prénom accroché'),()=>{S.people=l.map(n=>({id:S.next++,n}));while(S.people.length<3)add();S.ex=[]});$('list').value='';$('listbox').hidden=true;$('paste').setAttribute('aria-expanded',false)};
@@ -521,9 +526,10 @@ function launch(){
 $('draw').onclick=launch;
 $('redo').onclick=()=>ask('Refaire le tirage ?','Les secrets déjà découverts et les codes déjà envoyés ne seront plus valables.','Refaire le tirage',()=>{migrate(true);launch()});
 $('edit').onclick=()=>ask('Modifier les participants ?','Le tirage actuel sera effacé. Les prénoms et les règles restent.','Effacer le tirage',()=>{S.pairs=null;migrate(true);render()});
-$('all').onclick=()=>ask('Tout révéler ?','Tout le monde verra qui offre à qui.','Tout révéler',()=>{S.shown=true;after();save();confetti();tada()});
-$('send').onclick=async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const id=+b.dataset.copy,m=message(id);
-  try{await navigator.clipboard.writeText(m);if(!S.sent.includes(id))S.sent.push(id);save();b.textContent='Copié, recopier';say(`Message pour ${nameOf(id)} copié`)}
+$('all').onclick=()=>S.shown?(S.shown=false,after(),save()):ask('Tout révéler ?','Tout le monde verra qui offre à qui.','Tout révéler',()=>{S.shown=true;after();save();confetti();tada()});
+const mark=(id,el)=>{if(!S.sent.includes(id))S.sent.push(id);save();el.closest('li').querySelector('small').textContent='Message préparé'};
+$('send').onclick=async e=>{const w=e.target.closest('[data-wa]');if(w)mark(+w.dataset.wa,w);const b=e.target.closest('[data-copy]');if(!b)return;const id=+b.dataset.copy,m=message(id);
+  try{await navigator.clipboard.writeText(m);mark(id,b);say(`Message pour ${nameOf(id)} copié`)}
   catch{$('msg').value=m;$('msgD').showModal();$('msg').select()}};
 $('msgN').onclick=()=>$('msgD').close();
 
@@ -531,7 +537,7 @@ $('msgN').onclick=()=>$('msgD').close();
 const PARCEL='<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M34 88H166V186H34Z" fill="#fff"/><path d="M34 88H60V186H34Z" fill="#e2707f" opacity=".35"/><path d="M88 88H112V186H88Z" fill="#14513a"/><g class="lid"><path d="M24 60H176V92H24Z" fill="#fff"/><path d="M24 86H176V92H24Z" fill="#e2707f"/><path d="M88 60H112V92H88Z" fill="#14513a"/><path d="M100 60C60 6 30 30 46 50Q58 62 100 60C140 6 170 30 154 50Q142 62 100 60" fill="#14513a"/><path d="M100 60C74 34 58 34 60 46Q66 56 100 60C126 34 142 34 140 46Q134 56 100 60" fill="#1d6b4c"/></g></svg>';
 function reveal(o,id){
   const[g,r,bud,dare,mis,day]=o,B=$('revbox');
-  const first=()=>{B.innerHTML=`<h2>${id?`Passe l'écran à ${esc(g)}`:`Bonjour ${esc(g)} !`}</h2><p>${id?'Les autres ferment les yeux.':'Vérifie que personne ne regarde.'}</p><div class="row"><button id="rN">Fermer</button><button class="go" id="rY">Je suis ${esc(g)}</button></div>`;$('rN').onclick=()=>$('rev').close();$('rY').onclick=second};
+  const first=()=>{B.innerHTML=`<h2>${id?`Passe l'écran à ${esc(g)}`:`Bonjour ${esc(g)} !`}</h2><p>${id?S.seen.includes(id)?`Attention, ce secret a déjà été ouvert. Continue seulement si tu es ${esc(g)}.`:'Les autres ferment les yeux.':'Vérifie que personne ne regarde.'}</p><div class="row"><button id="rN">Fermer</button><button class="go" id="rY">Je suis ${esc(g)}</button></div>`;$('rN').onclick=()=>$('rev').close();$('rY').onclick=second};
   const second=()=>{B.innerHTML=`<h2>Touche le paquet</h2><button id="parcel" aria-label="Ouvrir le paquet">${PARCEL}</button>`;$('parcel').focus();$('parcel').onclick=()=>{$('parcel').onclick=null;$('parcel').classList.add('opening');tada();setTimeout(third,calm.matches?0:480)}};
   const third=()=>{
     if(!$('rev').open)return;
