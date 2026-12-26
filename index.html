@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Santa secret en famille</title>
-<meta name="claude:search" content="Tirage au sort de Santa secret (Père Noël secret) pour la famille, en français. On choisit le nombre de participants, on écrit les prénoms sur des chaussettes de Noël, on fixe budget, défi cadeau et duos interdits, puis chacun découvre en secret à qui il offre un cadeau, sur place ou avec un code à distance. Décor de pull de Noël tricoté, guirlande et neige. Secret Santa generator, gift exchange name draw.">
+<meta name="claude:search" content="Tirage au sort de Santa secret (Père Noël secret) pour la famille, en français. On choisit le nombre de participants, on écrit les prénoms sur des chaussettes de Noël, on fixe budget, défi cadeau et duos interdits, puis chacun découvre en secret à qui il offre un cadeau, sur place ou avec un code à distance. Décor de pull de Noël tricoté, guirlande et neige. Interface en français et en anglais. Secret Santa generator, gift exchange name draw.">
 <meta name="author" content="Christofer Cappeliez">
 <meta name="copyright" content="© 2026 Christofer Cappeliez">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -25,6 +25,10 @@ p{margin:0;max-width:62ch}
 .in{max-width:1180px;margin:auto;padding-inline:20px}
 header{position:relative}
 #snd{position:absolute;top:8px;right:max(10px,env(safe-area-inset-right));width:48px;height:48px;padding:0;border-radius:50%;background:#6d0817;border-color:#fff;color:#fff}
+#lang{position:absolute;top:8px;right:calc(max(10px,env(safe-area-inset-right)) + 56px);height:48px;padding:0 14px;border-radius:24px;background:#6d0817;border-color:#fff;color:#fff;gap:10px}
+#lang span{opacity:.75;font-weight:400}#lang [data-on]{opacity:1;font-weight:700;border-bottom:3px solid var(--sun)}
+#lang:hover{background:var(--fir)}
+#send select{width:auto;min-width:112px}
 #snd:hover{background:var(--fir)}
 #snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
 #knit{display:block;width:100%;background:var(--red)}
@@ -128,7 +132,7 @@ dialog::backdrop{background:#24060fd9}
 @keyframes fall{to{transform:translate(var(--dx),105vh) rotate(800deg)}}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:8;background:var(--fir);color:#fff;border-radius:14px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 28px);min-height:48px}
 #toast button{color:#fff;border-color:#fff}
-@media(max-width:560px){#send .name{flex-basis:100%}#send li{justify-content:flex-start}}
+@media(max-width:560px){#send .name{flex:1 1 calc(100% - 134px)}#send select{order:1}#send button,#send a{order:2}#send li{justify-content:flex-start}}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:359px){#socks li{width:148px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
@@ -136,9 +140,10 @@ dialog::backdrop{background:#24060fd9}
 </head>
 <body>
 <header>
-<h1 class="hid">Santa secret</h1>
+<h1 class="hid" data-t="title">Santa secret</h1>
 <canvas id="knit" aria-hidden="true"></canvas>
-<button id="snd" aria-label="Musique et sons" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z" fill="currentColor"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<button id="lang"></button>
+<button id="snd" data-a="snd" aria-label="Musique et sons" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z" fill="currentColor"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
 </header>
 <main>
 <section class="wall">
@@ -146,57 +151,57 @@ dialog::backdrop{background:#24060fd9}
     <div>
       <h2 id="lead">Qui accroche sa chaussette ?</h2>
       <p id="sub">Une chaussette par personne. Écris les prénoms, lance le tirage, et chacun découvre en secret à qui il offre un cadeau.</p>
-      <p class="guest">On t'a envoyé un message ? <button class="gotcode">J'ai reçu un code</button></p>
+      <p class="guest"><span data-t="guest">On t'a envoyé un message ?</span> <button class="gotcode" data-t="gotcode">J'ai reçu un code</button></p>
     </div>
-    <div class="count" id="count" role="group" aria-label="Nombre de participants">
-      <button id="less" aria-label="Enlever une personne">−</button>
-      <input id="num" type="number" inputmode="numeric" min="3" max="30" aria-label="Nombre de participants">
-      <button id="more" aria-label="Ajouter une personne">+</button>
-      <span>participants</span>
+    <div class="count" id="count" role="group" data-a="count" aria-label="Nombre de participants">
+      <button id="less" data-a="less" aria-label="Enlever une personne">−</button>
+      <input id="num" type="number" inputmode="numeric" min="3" max="30" data-a="count" aria-label="Nombre de participants">
+      <button id="more" data-a="more" aria-label="Ajouter une personne">+</button>
+      <span data-t="people">participants</span>
     </div>
   </div>
   <ul id="socks"></ul>
   <div class="in tools">
     <div class="row" id="prepTools">
-      <button id="clear">Vider les prénoms</button>
-      <button id="paste" aria-expanded="false" aria-controls="listbox">Coller une liste</button>
-      <button id="goopt">Options et duos interdits</button>
+      <button id="clear" data-t="clear">Vider les prénoms</button>
+      <button id="paste" aria-expanded="false" aria-controls="listbox" data-t="paste">Coller une liste</button>
+      <button id="goopt" data-t="goopt">Options et duos interdits</button>
     </div>
     <div id="listbox" hidden>
-      <label for="list">Un prénom par ligne, ou séparés par des virgules</label>
+      <label for="list" data-t="listL">Un prénom par ligne, ou séparés par des virgules</label>
       <textarea id="list" rows="4"></textarea>
-      <button class="go" id="uselist">Accrocher ces prénoms</button>
+      <button class="go" id="uselist" data-t="uselist">Accrocher ces prénoms</button>
     </div>
     <div class="row" id="doneTools" hidden>
-      <button id="redo">Refaire le tirage</button>
-      <button class="save">Sauvegarder le tirage</button>
-      <button id="edit">Modifier les participants</button>
+      <button id="redo" data-t="redo">Refaire le tirage</button>
+      <button class="save" data-t="saveBtn">Sauvegarder le tirage</button>
+      <button id="edit" data-t="edit">Modifier les participants</button>
     </div>
   </div>
 </section>
 
 <section class="rules" id="prep">
   <div class="in">
-    <h2>Les règles de la famille</h2>
-    <p style="margin-top:8px">Tout est facultatif : tu peux lancer le tirage sans rien régler ici.</p>
+    <h2 data-t="rules">Les règles de la famille</h2>
+    <p style="margin-top:8px" data-t="rulesP">Tout est facultatif : tu peux lancer le tirage sans rien régler ici.</p>
     <div class="cols">
       <div class="stack">
-        <h3>Le défi cadeau</h3>
+        <h3 data-t="dareH">Le défi cadeau</h3>
         <div class="dare" aria-live="polite"><b id="dareT"></b><span id="dareD"></span></div>
-        <div class="row"><button id="spin">Tirer un défi au hasard</button><button id="nodare">Sans défi</button></div>
-        <label class="check"><input type="checkbox" id="mis"> Ajouter une mission de lutin pour chacun</label>
-        <p class="note">Une petite farce à accomplir sans se faire repérer, différente d'une personne à l'autre.</p>
+        <div class="row"><button id="spin" data-t="spin">Tirer un défi au hasard</button><button id="nodare" data-t="nodare">Sans défi</button></div>
+        <label class="check"><input type="checkbox" id="mis"> <span data-t="mis">Ajouter une mission de lutin pour chacun</span></label>
+        <p class="note" data-t="misP">Une petite farce à accomplir sans se faire repérer, différente d'une personne à l'autre.</p>
         <div class="two">
-          <label for="bud">Budget en euros<input id="bud" type="number" inputmode="numeric" min="0" max="9999" placeholder="Facultatif"></label>
-          <label for="day">Jour des cadeaux<input id="day" type="date"></label>
+          <label for="bud"><span data-t="budL">Budget en euros</span><input id="bud" type="number" inputmode="numeric" min="0" max="9999" data-p="optional" placeholder="Facultatif"></label>
+          <label for="day"><span data-t="dayL">Jour des cadeaux</span><input id="day" type="date"></label>
         </div>
       </div>
       <div class="stack">
-        <h3>Les duos interdits</h3>
-        <p>Pour éviter qu'un couple se tire au sort, ou que deux personnes retombent l'une sur l'autre comme l'an dernier.</p>
-        <div class="pair"><select id="exa" aria-label="Première personne"></select><span>et</span><select id="exb" aria-label="Deuxième personne"></select></div>
-        <label class="check"><input type="checkbox" id="both" checked> Dans les deux sens</label>
-        <button id="addex">Interdire ce duo</button>
+        <h3 data-t="exH">Les duos interdits</h3>
+        <p data-t="exP">Pour éviter qu'un couple se tire au sort, ou que deux personnes retombent l'une sur l'autre comme l'an dernier.</p>
+        <div class="pair"><select id="exa" data-a="exa" aria-label="Première personne"></select><span data-t="and">et</span><select id="exb" data-a="exb" aria-label="Deuxième personne"></select></div>
+        <label class="check"><input type="checkbox" id="both" checked> <span data-t="both">Dans les deux sens</span></label>
+        <button id="addex" data-t="addex">Interdire ce duo</button>
         <p class="err" id="exerr" role="status"></p>
         <ul id="exl"></ul>
       </div>
@@ -207,31 +212,31 @@ dialog::backdrop{background:#24060fd9}
 <section class="rules" id="after" hidden>
   <div class="in cols" style="margin-top:0">
     <div>
-      <h2>Quelqu'un est loin ?</h2>
-      <p style="margin-top:10px">Envoie-lui son lien personnel. Le nom n'y est pas lisible, donc tu peux l'envoyer sans rien découvrir, à condition de ne pas l'ouvrir.</p>
+      <h2 data-t="far">Quelqu'un est loin ?</h2>
+      <p style="margin-top:10px" data-t="farP">Envoie-lui son lien personnel. Le nom n'y est pas lisible, donc tu peux l'envoyer sans rien découvrir, à condition de ne pas l'ouvrir.</p>
       <ul id="send"></ul>
     </div>
     <div>
-      <h2>Retrouver ce tirage plus tard</h2>
-      <p style="margin:10px 0 16px">Ton téléphone peut effacer le tirage au bout de quelques jours. Copie ce lien dans tes notes : il rouvre le tirage sur n'importe quel appareil. Garde-le pour toi, il contient tous les secrets.</p>
-      <button class="save">Copier le lien de sauvegarde</button>
+      <h2 data-t="keep">Retrouver ce tirage plus tard</h2>
+      <p style="margin:10px 0 16px" data-t="keepP">Ton téléphone peut effacer le tirage au bout de quelques jours. Copie ce lien dans tes notes : il rouvre le tirage sur n'importe quel appareil. Garde-le pour toi, il contient tous les secrets.</p>
+      <button class="save" data-t="keepBtn">Copier le lien de sauvegarde</button>
       <p class="note" id="saved" style="margin-top:8px"></p>
-      <h2 style="margin-top:40px">La grande révélation</h2>
-      <p style="margin:10px 0 16px">Une fois tous les cadeaux ouverts, affiche qui offrait à qui.</p>
+      <h2 style="margin-top:40px" data-t="big">La grande révélation</h2>
+      <p style="margin:10px 0 16px" data-t="bigP">Une fois tous les cadeaux ouverts, affiche qui offrait à qui.</p>
       <button id="all">Tout révéler</button>
       <ul id="chain"></ul>
     </div>
   </div>
 </section>
 </main>
-<div id="bar"><span id="recap"></span><span class="err" id="drawerr" role="alert"></span><button id="allow" hidden>Autoriser ce duo</button><button id="draw">Lancer le tirage</button></div>
-<footer><div class="in"><div><p>Les prénoms et le tirage restent dans ce navigateur et dans les liens que tu partages.</p><p>© 2026 Christofer Cappeliez. Tous droits réservés.</p></div></div></footer>
+<div id="bar"><span id="recap"></span><span class="err" id="drawerr" role="alert"></span><button id="allow" hidden data-t="allow">Autoriser ce duo</button><button id="draw" data-t="draw">Lancer le tirage</button></div>
+<footer><div class="in"><div><p data-t="foot">Les prénoms et le tirage restent dans ce navigateur et dans les liens que tu partages.</p><p data-t="rights">© 2026 Christofer Cappeliez. Tous droits réservés.</p></div></div></footer>
 
-<dialog id="rev" aria-label="Ton secret"><div class="box" id="revbox"></div></dialog>
-<dialog id="ask" aria-labelledby="askT"><div class="box"><h3 id="askT"></h3><p id="askP"></p><div class="row"><button id="askN">Annuler</button><button class="go" id="askY"></button></div></div></dialog>
-<dialog id="codeD" aria-labelledby="codeT"><div class="box"><h3 id="codeT">Découvrir mon secret</h3><label for="code">Colle ici tout le message reçu</label><textarea id="code"></textarea><p class="err" id="codeerr" role="alert"></p><div class="row"><button id="codeN">Fermer</button><button class="go" id="codeY">Ouvrir mon cadeau</button></div></div></dialog>
-<dialog id="msgD" aria-labelledby="msgT"><div class="box"><h3 id="msgT">À copier</h3><textarea id="msg" readonly></textarea><button id="msgN">Fermer</button></div></dialog>
-<div id="toast" role="status" hidden><span id="toastT"></span><button id="undo">Annuler</button></div>
+<dialog id="rev" data-a="rev" aria-label="Ton secret"><div class="box" id="revbox"></div></dialog>
+<dialog id="ask" aria-labelledby="askT"><div class="box"><h3 id="askT"></h3><p id="askP"></p><div class="row"><button id="askN" data-t="cancel">Annuler</button><button class="go" id="askY"></button></div></div></dialog>
+<dialog id="codeD" aria-labelledby="codeT"><div class="box"><h3 id="codeT" data-t="codeT">Découvrir mon secret</h3><label for="code" data-t="codeL">Colle ici tout le message reçu</label><textarea id="code"></textarea><p class="err" id="codeerr" role="alert"></p><div class="row"><button id="codeN" data-t="close">Fermer</button><button class="go" id="codeY" data-t="codeY">Ouvrir mon cadeau</button></div></div></dialog>
+<dialog id="msgD" aria-labelledby="msgT"><div class="box"><h3 id="msgT" data-t="msgT">À copier</h3><textarea id="msg" readonly></textarea><button id="msgN" data-t="close">Fermer</button></div></dialog>
+<div id="toast" role="status" hidden><span id="toastT"></span><button id="undo" data-t="cancel">Annuler</button></div>
 
 <script>
 {
@@ -241,8 +246,12 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)');
 /* Adresse mise dans les messages : celle du site ouvert s'il est sur GitHub Pages, sinon l'adresse publique. */
 const SITE=location.hostname.endsWith('.github.io')?location.origin+location.pathname:'https://vorgans.github.io/santa-secret/';
 
-/* L'ordre de ces deux listes compte : les codes déjà envoyés y font référence. Ajouter à la fin seulement. */
-const DARES=[
+/* Textes. Pour ajouter une langue : copier le bloc « en », le traduire et changer sa clé. Le français des textes fixes (« page ») est lu dans le HTML.
+   L'ordre des défis et des missions compte, et doit être le même partout : les liens déjà envoyés y font référence. Ajouter à la fin seulement. */
+const TXT={
+fr:{
+  label:'Français',locale:'fr-FR',words:['SANTA','SECRET'],doc:'Santa secret en famille',langA:'Changer de langue',
+  dares:[
 ['Sans défi','Chacun offre ce qui lui plaît.'],
 ['Fait main','Cuisiné, cousu, dessiné ou bricolé.'],
 ['Ça se mange','Ou ça se boit, mais il ne doit rien rester en janvier.'],
@@ -254,8 +263,8 @@ const DARES=[
 ['Le plus kitsch','Plus ça clignote, mieux c\'est.'],
 ['Un moment ensemble','Pas un objet : une sortie, un repas, un atelier.'],
 ['Emballage trompeur','Le paquet doit faire croire à tout autre chose.'],
-['En poème','Le cadeau est accompagné de quatre vers qui riment.']];
-const MISSIONS=[
+['En poème','Le cadeau est accompagné de quatre vers qui riment.']],
+  missions:[
 'Glisse le mot « renne » trois fois dans une conversation.',
 'Fredonne une chanson de Noël jusqu\'à ce que quelqu\'un la reprenne.',
 'Donne un faux indice à quelqu\'un sur son Santa.',
@@ -267,7 +276,117 @@ const MISSIONS=[
 'Accroche un objet absurde dans le sapin et attends qu\'on le remarque.',
 'Applaudis le premier plat comme au spectacle.',
 'Propose un toast au Père Noël, avec un discours.',
-'Fais deviner ton cadeau préféré de l\'an dernier en mimant.'];
+'Fais deviner ton cadeau préféré de l\'an dernier en mimant.'],
+  lead:'Qui accroche sa chaussette ?',sub:'Une chaussette par personne. Écris les prénoms, lance le tirage, et chacun découvre en secret à qui il offre un cadeau.',
+  leadDone:'Les chaussettes sont pleines !',subDone:'Faites passer cet écran : chacun touche sa chaussette, à l\'abri des regards. Pour les absents, envoie un message depuis la liste plus bas.',
+  person:n=>`Personne ${n}`,name:'Prénom',nameN:n=>`Prénom ${n}`,remove:n=>`Retirer ${n}`,seen:'Secret découvert',tap:'Touche pour découvrir',
+  recap:(n,b)=>`${n} participants${b?`, budget ${b} €`:''}`,
+  and:'et',noGive:'ne peut pas offrir à',lift:'Retirer',liftA:'Autoriser de nouveau ce duo',
+  ready:'Message préparé',copyMsg:'Copier le message',msgLang:n=>`Langue du message pour ${n}`,saved:'Lien copié. Si tu refais le tirage, il faudra en copier un nouveau.',unsaved:'Pas encore copié.',
+  hideAll:'Cacher la liste',showAll:'Tout révéler',gives:'offre à',
+  socksOff:n=>n>1?`${n} chaussettes décrochées`:'Chaussette décrochée',cleared:'Prénoms vidés',hung:n=>n>1?`${n} prénoms accrochés`:'1 prénom accroché',allowed:'Duo autorisé',
+  exSame:'Choisis deux personnes différentes.',exDup:'Ce duo est déjà interdit.',addOne:' Ajoute une personne',orUncheck:', ou décoche « Dans les deux sens ».',orLift:' ou retire un autre duo.',orAllow:' Autorise ce duo ou ajoute une personne.',
+  tooMany:n=>`Avec ${n} participants, il y a trop de duos interdits pour que chacun ait quelqu'un à qui offrir. Retires-en quelques-uns ou ajoute une personne.`,
+  block3:(a,b,c)=>`À 3, le tirage est impossible si ${a} et ${b} forment un duo interdit : il ne leur resterait que ${c} à qui offrir un cadeau.`,
+  block2:(n,a,b)=>`Avec ${n} participants, le tirage est impossible si ${a} et ${b} forment un duo interdit.`,
+  block1:(n,a,b)=>`Avec ${n} participants, le tirage est impossible si ${a} ne peut pas offrir à ${b}.`,
+  missing:n=>`Il manque ${n} prénom${n>1?'s':''}.`,twins:'Deux personnes ont le même prénom : ajoute une initiale.',
+  redoQ:['Refaire le tirage ?','Les secrets déjà découverts et les liens déjà envoyés ne seront plus valables.','Refaire le tirage'],
+  editQ:['Modifier les participants ?','Le tirage actuel sera effacé. Les prénoms et les règles restent.','Effacer le tirage'],
+  allQ:['Tout révéler ?','Tout le monde verra qui offre à qui.','Tout révéler'],
+  backQ:n=>['Retrouver le tirage sauvegardé ?',`Le tirage de ${n} personnes remplacera ce qui est affiché sur cet appareil.`,'Retrouver le tirage'],backOk:'Tirage retrouvé',
+  copied:n=>`Message pour ${n} copié`,savedToast:'Lien de sauvegarde copié : colle-le dans tes notes',
+  pass:n=>`Passe l'écran à ${n}`,hello:n=>`Bonjour ${n} !`,again:n=>`Attention, ce secret a déjà été ouvert. Continue seulement si tu es ${n}.`,eyes:'Les autres ferment les yeux.',alone:'Vérifie que personne ne regarde.',
+  close:'Fermer',iam:n=>`Je suis ${n}`,tapBox:'Touche le paquet',openBox:'Ouvrir le paquet',youGive:n=>`${n}, tu offres un cadeau à`,
+  bud:n=>`Budget : <b>${n} €</b>`,date:d=>`Rendez-vous <b>${d}</b>`,dare:(a,b)=>`Défi : <b>${a}</b>. ${b}`,mission:m=>`Ta mission de lutin : <b>${m}</b>`,hide:'C\'est noté, cacher',
+  badCode:'Ce code est incomplet. Recopie tout le message, jusqu\'à la dernière lettre.',badLink:'Ce lien est incomplet. Demande qu\'on te renvoie le message, ou colle-le ici en entier.',
+  sndOn:'Musique et sons activés',sndOff:'Musique et sons coupés',
+  msg:(n,link,site)=>`Coucou ${n} ! Le tirage du Santa secret est fait. Touche ce lien pour découvrir à qui tu offres un cadeau :\n${link}\n\nGarde ce message pour retrouver le nom plus tard. Si le lien ne marche pas, ouvre ${site}, touche « J'ai reçu un code » et colle tout ce message.`,
+  page:{}
+},
+en:{
+  label:'English',locale:'en-GB',words:['SECRET','SANTA'],doc:'Family Secret Santa',langA:'Change language',
+  dares:[
+['No challenge','Everyone gives whatever they like.'],
+['Handmade','Baked, sewn, drawn or built.'],
+['Good enough to eat','Or drink, as long as nothing is left by January.'],
+['One colour only','The gift and its wrapping are the same colour.'],
+['Second life','From a flea market, a charity shop or Grandpa\'s attic.'],
+['Same initial','The gift starts with the same letter as the person\'s name.'],
+['Made for sharing','To play, read or taste together.'],
+['Childhood memory','A nod to a family story.'],
+['As tacky as possible','The more it flashes, the better.'],
+['Time together','Not an object: an outing, a meal, a class.'],
+['Misleading wrapping','The parcel must look like something else entirely.'],
+['In verse','The gift comes with four lines that rhyme.']],
+  missions:[
+'Slip the word “reindeer” into a conversation three times.',
+'Hum a Christmas song until someone joins in.',
+'Give someone a false clue about their Santa.',
+'Take a group photo with everyone sticking their tongue out.',
+'Hide a chocolate in someone\'s coat pocket.',
+'Get a “Ho ho ho” out of the most serious person there.',
+'Wear something red and something green all evening.',
+'Get an older relative to tell their earliest Christmas memory.',
+'Hang something absurd on the tree and wait for someone to notice.',
+'Applaud the first course as if you were at the theatre.',
+'Propose a toast to Father Christmas, with a speech.',
+'Mime your favourite gift from last year until someone guesses it.'],
+  lead:'Who\'s hanging a stocking?',sub:'One stocking per person. Write the names, start the draw, and everyone secretly finds out who they are giving a gift to.',
+  leadDone:'The stockings are full!',subDone:'Pass this screen around: everyone taps their own stocking, away from prying eyes. For anyone who isn\'t here, send a message from the list below.',
+  person:n=>`Person ${n}`,name:'Name',nameN:n=>`Name ${n}`,remove:n=>`Remove ${n}`,seen:'Secret opened',tap:'Tap to find out',
+  recap:(n,b)=>`${n} people${b?`, €${b} budget`:''}`,
+  and:'and',noGive:'can\'t give to',lift:'Remove',liftA:'Allow this pair again',
+  ready:'Message ready',copyMsg:'Copy message',msgLang:n=>`Message language for ${n}`,saved:'Link copied. If you redo the draw, copy a new one.',unsaved:'Not copied yet.',
+  hideAll:'Hide the list',showAll:'Reveal everything',gives:'gives to',
+  socksOff:n=>n>1?`${n} stockings taken down`:'Stocking taken down',cleared:'Names cleared',hung:n=>n>1?`${n} names added`:'1 name added',allowed:'Pair allowed',
+  exSame:'Choose two different people.',exDup:'This pair is already blocked.',addOne:' Add a person',orUncheck:', or untick “Both ways”.',orLift:' or remove another blocked pair.',orAllow:' Allow this pair or add a person.',
+  tooMany:n=>`With ${n} people, too many pairs are blocked for everyone to have someone to give to. Remove a few or add a person.`,
+  block3:(a,b,c)=>`With 3 people, the draw is impossible if ${a} and ${b} are a blocked pair: they could both only give to ${c}.`,
+  block2:(n,a,b)=>`With ${n} people, the draw is impossible if ${a} and ${b} are a blocked pair.`,
+  block1:(n,a,b)=>`With ${n} people, the draw is impossible if ${a} can't give to ${b}.`,
+  missing:n=>n>1?`${n} names are missing.`:'1 name is missing.',twins:'Two people have the same name: add an initial.',
+  redoQ:['Redo the draw?','Secrets already opened and links already sent will no longer be valid.','Redo the draw'],
+  editQ:['Change the participants?','The current draw will be erased. Names and rules stay.','Erase the draw'],
+  allQ:['Reveal everything?','Everyone will see who gives to whom.','Reveal everything'],
+  backQ:n=>['Restore the saved draw?',`The draw for ${n} people will replace what is shown on this device.`,'Restore the draw'],backOk:'Draw restored',
+  copied:n=>`Message for ${n} copied`,savedToast:'Backup link copied: paste it into your notes',
+  pass:n=>`Pass the screen to ${n}`,hello:n=>`Hello ${n}!`,again:n=>`Careful, this secret has already been opened. Only continue if you are ${n}.`,eyes:'Everyone else, close your eyes.',alone:'Make sure nobody is watching.',
+  close:'Close',iam:n=>`I'm ${n}`,tapBox:'Tap the parcel',openBox:'Open the parcel',youGive:n=>`${n}, you are giving a gift to`,
+  bud:n=>`Budget: <b>€${n}</b>`,date:d=>`Gift day: <b>${d}</b>`,dare:(a,b)=>`Challenge: <b>${a}</b>. ${b}`,mission:m=>`Your elf mission: <b>${m}</b>`,hide:'Got it, hide',
+  badCode:'This code is incomplete. Copy the whole message again, down to the last letter.',badLink:'This link is incomplete. Ask for the message again, or paste all of it here.',
+  sndOn:'Music and sounds on',sndOff:'Music and sounds off',
+  msg:(n,link,site)=>`Hi ${n}! The Secret Santa draw is done. Tap this link to find out who you are giving a gift to:\n${link}\n\nKeep this message so you can check the name later. If the link doesn't work, open ${site}, tap “I have a code” and paste this whole message.`,
+  page:{
+    title:'Secret Santa',guest:'Did someone send you a message?',gotcode:'I have a code',count:'Number of people',less:'Remove a person',more:'Add a person',people:'people',
+    clear:'Clear names',paste:'Paste a list',goopt:'Options and blocked pairs',listL:'One name per line, or separated by commas',uselist:'Hang these names',
+    redo:'Redo the draw',saveBtn:'Save the draw',edit:'Change participants',
+    rules:'Family rules',rulesP:'Everything here is optional: you can start the draw without setting anything.',dareH:'Gift challenge',spin:'Pick a random challenge',nodare:'No challenge',
+    mis:'Add an elf mission for everyone',misP:'A little prank to pull off without getting caught, different for each person.',budL:'Budget in euros',optional:'Optional',dayL:'Gift day',
+    exH:'Blocked pairs',exP:'So that a couple don\'t draw each other, or two people don\'t get each other again like last year.',and:'and',exa:'First person',exb:'Second person',both:'Both ways',addex:'Block this pair',
+    far:'Is someone far away?',farP:'Send them their personal link. The name can\'t be read in it, so you can send it without finding out, as long as you don\'t open it.',
+    keep:'Come back to this draw later',keepP:'Your phone may erase the draw after a few days. Copy this link into your notes: it reopens the draw on any device. Keep it to yourself, it contains every secret.',keepBtn:'Copy the backup link',
+    big:'The big reveal',bigP:'Once all the gifts are open, show who was giving to whom.',
+    allow:'Allow this pair',draw:'Start the draw',foot:'The names and the draw stay in this browser and in the links you share.',rights:'© 2026 Christofer Cappeliez. All rights reserved.',
+    cancel:'Cancel',codeT:'Find out my secret',codeL:'Paste the whole message you received here',close:'Close',codeY:'Open my gift',msgT:'Copy this',rev:'Your secret',snd:'Music and sounds'
+  }
+}};
+const LANGS=Object.keys(TXT),LKEY='santa-secret-lang';
+const SLOTS=[['t',(e,v)=>e.textContent=v],['a',(e,v)=>e.setAttribute('aria-label',v)],['p',(e,v)=>e.placeholder=v]];
+for(const[k]of SLOTS)for(const e of document.querySelectorAll(`[data-${k}]`))TXT.fr.page[e.dataset[k]]=k==='t'?e.textContent:e.getAttribute(k==='a'?'aria-label':'placeholder');
+let L='fr',T=TXT.fr;
+/* Choix de la personne, sinon langue de son téléphone, sinon anglais. */
+function firstLang(){
+  try{const l=localStorage.getItem(LKEY);if(TXT[l])return l}catch{}
+  for(const l of navigator.languages||[navigator.language]){const k=String(l).slice(0,2).toLowerCase();if(TXT[k])return k}
+  return'en';
+}
+function setLang(l){
+  L=l;T=TXT[l];document.documentElement.lang=l;document.title=T.doc;
+  for(const[k,put]of SLOTS)for(const e of document.querySelectorAll(`[data-${k}]`))put(e,T.page[e.dataset[k]]);
+  $('lang').innerHTML=LANGS.map(x=>`<span${x===l?' data-on':''}>${x.toUpperCase()}</span>`).join('');
+  $('lang').setAttribute('aria-label',`${T.langA} (${T.label})`);
+}
 
 /* État */
 let S={people:[1,2,3].map(id=>({id,n:''})),next:4,ex:[],v:4,bud:0,day:'',dare:0,mis:false,pairs:null,seen:[],sent:[],shown:false,snd:true};
@@ -289,7 +408,7 @@ const migrate=tire=>{
 const good=s=>s&&Array.isArray(s.people)&&s.people.length>=3&&Array.isArray(s.ex);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const nameOf=id=>S.people.find(p=>p.id===id)?.n.trim()||'';
-const label=p=>p.n.trim()||'Personne '+(S.people.indexOf(p)+1);
+const label=p=>p.n.trim()||T.person(S.people.indexOf(p)+1);
 
 /* Hasard équitable */
 const rnd=n=>{const a=new Uint32Array(1),m=Math.floor(2**32/n)*n;do crypto.getRandomValues(a);while(a[0]>=m);return a[0]%n};
@@ -328,10 +447,12 @@ function readBackup(t){
   const o=unpack('TIRAGE',t);if(!Array.isArray(o)||o[0]!==1)return null;
   const[,n,to,m,bud,dare,day,ex]=o,k=n?.length,ok=i=>Number.isInteger(i)&&i>=0&&i<k;
   if(!(k>=3&&k<=30)||!n.every(x=>typeof x==='string')||to?.length!==k||!to.every((x,i)=>ok(x)&&x!==i)||new Set(to).size!==k||!Array.isArray(ex)||!ex.every(e=>ok(e[0])&&ok(e[1])))return null;
-  return{people:n.map((x,i)=>({id:i+1,n:x})),next:k+1,ex:ex.map(e=>[e[0]+1,e[1]+1,e[2]?1:0]),v:4,bud:+bud||0,day:typeof day==='string'?day:'',dare:DARES[dare]?dare:0,mis:!!m,pairs:to.map((x,i)=>m?[i+1,x+1,m[i]]:[i+1,x+1]),seen:[],sent:[],shown:false,saved:true};
+  return{people:n.map((x,i)=>({id:i+1,n:x})),next:k+1,ex:ex.map(e=>[e[0]+1,e[1]+1,e[2]?1:0]),v:4,bud:+bud||0,day:typeof day==='string'?day:'',dare:TXT.fr.dares[dare]?dare:0,mis:!!m,pairs:to.map((x,i)=>m?[i+1,x+1,m[i]]:[i+1,x+1]),seen:[],sent:[],shown:false,saved:true};
 }
-const secret=id=>{const p=S.pairs.find(x=>x[0]===id);return[nameOf(id),nameOf(p[1]),S.bud||0,S.dare,p[2]??-1,S.day]};
-const message=id=>`Coucou ${nameOf(id)} ! Le tirage du Santa secret est fait. Touche ce lien pour découvrir à qui tu offres un cadeau :\n${SITE}#${enc(secret(id))}\n\nGarde ce message pour retrouver le nom plus tard. Si le lien ne marche pas, ouvre ${SITE}, touche « J'ai reçu un code » et colle tout ce message.`;
+const secret=id=>{const p=S.pairs.find(x=>x[0]===id);return[nameOf(id),nameOf(p[1]),S.bud||0,S.dare,p[2]??-1,S.day,langOf(id)]};
+/* Langue du message de chaque absent : celle du site, sauf choix contraire. */
+const langOf=id=>TXT[S.ml?.[id]]?S.ml[id]:L;
+const message=id=>TXT[langOf(id)].msg(nameOf(id),SITE+'#'+enc(secret(id)),SITE);
 
 /* Pull tricoté */
 const F={S:'01111 10000 10000 01110 00001 00001 11110',A:'01110 10001 10001 11111 10001 10001 10001',N:'10001 11001 11001 10101 10011 10011 10001',T:'11111 00100 00100 00100 00100 00100 00100',E:'11111 10000 10000 11110 10000 10000 11111',C:'01111 10000 10000 10000 10000 10000 01111',R:'11110 10001 10001 11110 10100 10010 10001',H:'10001 10001 10001 11111 10001 10001 10001',O:'01110 10001 10001 10001 10001 10001 01110'};
@@ -394,13 +515,13 @@ function garland(){
 function socks(){
   const d=S.pairs;
   $('socks').innerHTML=S.people.map((p,i)=>d
-    ?`<li class="done${S.seen.includes(p.id)?' seen':''}" style="--i:${i}"><button class="open" data-id="${p.id}">${sock(i,p.id)}<span class="name">${esc(p.n)}</span><small>${S.seen.includes(p.id)?'Secret découvert':'Touche pour découvrir'}</small></button></li>`
-    :`<li>${sock(i,p.id)}<input id="n${p.id}" data-id="${p.id}" value="${esc(p.n)}" maxlength="24" placeholder="Prénom" autocomplete="off" aria-label="Prénom ${i+1}">${S.people.length>3?`<button class="x" data-del="${p.id}" aria-label="Retirer ${esc(label(p))}">×</button>`:''}</li>`).join('');
+    ?`<li class="done${S.seen.includes(p.id)?' seen':''}" style="--i:${i}"><button class="open" data-id="${p.id}">${sock(i,p.id)}<span class="name">${esc(p.n)}</span><small>${S.seen.includes(p.id)?T.seen:T.tap}</small></button></li>`
+    :`<li>${sock(i,p.id)}<input id="n${p.id}" data-id="${p.id}" value="${esc(p.n)}" maxlength="24" placeholder="${T.name}" autocomplete="off" aria-label="${T.nameN(i+1)}">${S.people.length>3?`<button class="x" data-del="${p.id}" aria-label="${esc(T.remove(label(p)))}">×</button>`:''}</li>`).join('');
 }
 function rules(){
   $('num').value=S.people.length;$('less').disabled=S.people.length<=3;$('more').disabled=S.people.length>=30;
   $('bud').value=S.bud||'';$('day').value=S.day;$('mis').checked=S.mis;$('both').checked=true;
-  $('dareT').textContent=DARES[S.dare][0];$('dareD').textContent=DARES[S.dare][1];$('nodare').hidden=!S.dare;
+  $('dareT').textContent=T.dares[S.dare][0];$('dareD').textContent=T.dares[S.dare][1];$('nodare').hidden=!S.dare;
   names();
 }
 function names(){
@@ -408,23 +529,22 @@ function names(){
   $('exa').innerHTML=$('exb').innerHTML=o;
   const has=v=>S.people.some(p=>p.id==v);
   $('exa').value=has(a)?a:S.people[0].id;$('exb').value=has(b)?b:S.people[1].id;
-  $('exl').innerHTML=S.ex.map(([x,y,t],i)=>{const p=S.people.find(q=>q.id===x),q=S.people.find(q=>q.id===y);return`<li><span>${esc(label(p))} ${t?'et':'ne peut pas offrir à'} ${esc(label(q))}</span><button data-ex="${i}" aria-label="Autoriser de nouveau ce duo">Retirer</button></li>`}).join('');
+  $('exl').innerHTML=S.ex.map(([x,y,t],i)=>{const p=S.people.find(q=>q.id===x),q=S.people.find(q=>q.id===y);return`<li><span>${esc(label(p))} ${t?T.and:T.noGive} ${esc(label(q))}</span><button data-ex="${i}" aria-label="${T.liftA}">${T.lift}</button></li>`}).join('');
   recap();
 }
-function recap(){$('drawerr').textContent='';$('allow').hidden=true;$('clear').disabled=!S.people.some(p=>p.n.trim());$('recap').textContent=`${S.people.length} participants${S.bud?`, budget ${S.bud} €`:''}`}
+function recap(){$('drawerr').textContent='';$('allow').hidden=true;$('clear').disabled=!S.people.some(p=>p.n.trim());$('recap').textContent=T.recap(S.people.length,S.bud)}
 function after(){
-  $('send').innerHTML=S.people.map(p=>`<li><span class="name">${esc(p.n)}<small>${S.sent.includes(p.id)?'Message préparé':''}</small></span><button data-copy="${p.id}">Copier le message</button><a class="btn" data-wa="${p.id}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(p.id))}">WhatsApp</a></li>`).join('');
-  $('saved').textContent=S.saved?'Lien copié. Si tu refais le tirage, il faudra en copier un nouveau.':'Pas encore copié.';
-  $('all').textContent=S.shown?'Cacher la liste':'Tout révéler';
-  $('chain').innerHTML=S.shown?S.pairs.map(([a,b])=>`<li><b>${esc(nameOf(a))}</b> offre à <b>${esc(nameOf(b))}</b></li>`).join(''):'';
+  $('send').innerHTML=S.people.map(p=>`<li><span class="name">${esc(p.n)}<small>${S.sent.includes(p.id)?T.ready:''}</small></span><button data-copy="${p.id}">${T.copyMsg}</button><a class="btn" data-wa="${p.id}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(p.id))}">WhatsApp</a><select id="ml${p.id}" data-ml="${p.id}" aria-label="${esc(T.msgLang(p.n))}">${LANGS.map(l=>`<option value="${l}"${l===langOf(p.id)?' selected':''}>${TXT[l].label}</option>`).join('')}</select></li>`).join('');
+  $('saved').textContent=S.saved?T.saved:T.unsaved;
+  $('all').textContent=S.shown?T.hideAll:T.showAll;
+  $('chain').innerHTML=S.shown?S.pairs.map(([a,b])=>`<li><b>${esc(nameOf(a))}</b> ${T.gives} <b>${esc(nameOf(b))}</b></li>`).join(''):'';
 }
 function render(){
   const d=!!S.pairs;socks();
   for(const i of['count','prepTools','prep','bar'])$(i).hidden=d;
   if(d)$('listbox').hidden=true;
   for(const i of['doneTools','after'])$(i).hidden=!d;
-  $('lead').textContent=d?'Les chaussettes sont pleines !':'Qui accroche sa chaussette ?';
-  $('sub').textContent=d?'Faites passer cet écran : chacun touche sa chaussette, à l\'abri des regards. Pour les absents, envoie un message depuis la liste plus bas.':'Une chaussette par personne. Écris les prénoms, lance le tirage, et chacun découvre en secret à qui il offre un cadeau.';
+  $('lead').textContent=d?T.leadDone:T.lead;$('sub').textContent=d?T.subDone:T.sub;
   d?after():rules();
   $('snd').setAttribute('aria-pressed',S.snd);
   save();
@@ -486,31 +606,31 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
 /* Participants */
 const add=()=>S.people.push({id:S.next++,n:''});
 const drop=id=>{S.people=S.people.filter(p=>p.id!==id);S.ex=S.ex.filter(e=>e[0]!==id&&e[1]!==id)};
-function resize(n){n=Math.max(3,Math.min(30,Math.round(n)||S.people.length));const less=S.people.length-n;change(less>0?(less>1?less+' chaussettes décrochées':'Chaussette décrochée'):'',()=>{while(S.people.length<n)add();while(S.people.length>n)drop(S.people.at(-1).id)})}
+function resize(n){n=Math.max(3,Math.min(30,Math.round(n)||S.people.length));const less=S.people.length-n;change(less>0?T.socksOff(less):'',()=>{while(S.people.length<n)add();while(S.people.length>n)drop(S.people.at(-1).id)})}
 $('more').onclick=()=>{resize(S.people.length+1);$('n'+S.people.at(-1).id).focus()};
 $('less').onclick=()=>resize(S.people.length-1);
 $('num').onchange=e=>resize(+e.target.value);
 $('socks').addEventListener('input',e=>{const p=S.people.find(p=>p.id==e.target.dataset.id);if(!p)return;p.n=e.target.value;e.target.classList.remove('bad');names();save()});
 $('socks').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;const a=[...$('socks').querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():$('more').click()});
-$('socks').addEventListener('click',e=>{const x=e.target.closest('[data-del]'),o=e.target.closest('.open');if(x)change('Chaussette décrochée',()=>drop(+x.dataset.del));if(o)reveal(secret(+o.dataset.id),+o.dataset.id)});
+$('socks').addEventListener('click',e=>{const x=e.target.closest('[data-del]'),o=e.target.closest('.open');if(x)change(T.socksOff(1),()=>drop(+x.dataset.del));if(o)reveal(secret(+o.dataset.id),+o.dataset.id)});
 $('goopt').onclick=()=>$('prep').scrollIntoView({behavior:calm.matches?'auto':'smooth'});
-$('clear').onclick=()=>{change('Prénoms vidés',()=>{S.people.forEach(p=>p.n='');S.ex=[]});$('n'+S.people[0].id).focus()};
+$('clear').onclick=()=>{change(T.cleared,()=>{S.people.forEach(p=>p.n='');S.ex=[]});$('n'+S.people[0].id).focus()};
 $('paste').onclick=()=>{const h=$('listbox').hidden=!$('listbox').hidden;$('paste').setAttribute('aria-expanded',!h);if(!h)$('list').focus()};
-$('uselist').onclick=()=>{const l=$('list').value.split(/[\n,;]+/).map(x=>x.trim().slice(0,24)).filter(Boolean).slice(0,30);if(!l.length)return $('list').focus();change(l.length+(l.length>1?' prénoms accrochés':' prénom accroché'),()=>{S.people=l.map(n=>({id:S.next++,n}));while(S.people.length<3)add();S.ex=[]});$('list').value='';$('listbox').hidden=true;$('paste').setAttribute('aria-expanded',false)};
+$('uselist').onclick=()=>{const l=$('list').value.split(/[\n,;]+/).map(x=>x.trim().slice(0,24)).filter(Boolean).slice(0,30);if(!l.length)return $('list').focus();change(T.hung(l.length),()=>{S.people=l.map(n=>({id:S.next++,n}));while(S.people.length<3)add();S.ex=[]});$('list').value='';$('listbox').hidden=true;$('paste').setAttribute('aria-expanded',false)};
 
 /* Règles */
 $('bud').oninput=e=>{S.bud=Math.max(0,Math.min(9999,Math.round(+e.target.value)||0));recap();save()};
 $('day').onchange=e=>{S.day=e.target.value;save()};
 $('mis').onchange=e=>{S.mis=e.target.checked;save()};
 let spinning;
-$('spin').onclick=()=>{clearTimeout(spinning);let n=calm.matches?1:14,w=50;const cur=S.dare;let last;do last=1+rnd(DARES.length-1);while(last===cur);S.dare=last;$('nodare').hidden=false;save();
-  const tick=()=>{const k=--n>0?1+rnd(DARES.length-1):last;$('dareT').textContent=DARES[k][0];$('dareD').textContent=DARES[k][1];bell(n?900:1400,0,.15);if(n>0)spinning=setTimeout(tick,w*=1.13)};tick()};
+$('spin').onclick=()=>{clearTimeout(spinning);let n=calm.matches?1:14,w=50;const cur=S.dare;let last;do last=1+rnd(T.dares.length-1);while(last===cur);S.dare=last;$('nodare').hidden=false;save();
+  const tick=()=>{const k=--n>0?1+rnd(T.dares.length-1):last;$('dareT').textContent=T.dares[k][0];$('dareD').textContent=T.dares[k][1];bell(n?900:1400,0,.15);if(n>0)spinning=setTimeout(tick,w*=1.13)};tick()};
 $('nodare').onclick=()=>{clearTimeout(spinning);S.dare=0;rules();save()};
 $('addex').onclick=()=>{const a=+$('exa').value,b=+$('exb').value,t=$('both').checked?1:0,have=banned(S.ex);
-  $('exerr').textContent=a===b?'Choisis deux personnes différentes.':have.has(a+'>'+b)&&(!t||have.has(b+'>'+a))?'Ce duo est déjà interdit.':'';
+  $('exerr').textContent=a===b?T.exSame:have.has(a+'>'+b)&&(!t||have.has(b+'>'+a))?T.exDup:'';
   if($('exerr').textContent)return;
   const ex=[...S.ex,[a,b,t]];
-  if(!drawPairs(S.people.map(p=>p.id),ex)){$('exerr').textContent=blocked(ex,ex.length-1)[0]+' Ajoute une personne'+(t&&drawPairs(S.people.map(p=>p.id),[...S.ex,[a,b,0]])?', ou décoche « Dans les deux sens ».':' ou retire un autre duo.');return}
+  if(!drawPairs(S.people.map(p=>p.id),ex)){$('exerr').textContent=blocked(ex,ex.length-1)[0]+T.addOne+(t&&drawPairs(S.people.map(p=>p.id),[...S.ex,[a,b,0]])?T.orUncheck:T.orLift);return}
   S.ex=ex;names();save()};
 $('exl').onclick=e=>{const b=e.target.closest('[data-ex]');if(b){S.ex.splice(+b.dataset.ex,1);$('exerr').textContent='';names();save()}};
 
@@ -518,10 +638,10 @@ $('exl').onclick=e=>{const b=e.target.closest('[data-ex]');if(b){S.ex.splice(+b.
 function blocked(ex,pick=-1){
   const ids=S.people.map(p=>p.id),n=ids.length,who=id=>label(S.people.find(p=>p.id===id));
   const i=pick>=0?pick:ex.findIndex((_,k)=>drawPairs(ids,ex.filter((_,j)=>j!==k)));
-  if(i<0)return[`Avec ${n} participants, il y a trop de duos interdits pour que chacun ait quelqu'un à qui offrir. Retires-en quelques-uns ou ajoute une personne.`,-1];
+  if(i<0)return[T.tooMany(n),-1];
   const[a,b,two]=ex[i];
-  if(n===3&&two)return[`À 3, le tirage est impossible si ${who(a)} et ${who(b)} forment un duo interdit : il ne leur resterait que ${who(ids.find(x=>x!==a&&x!==b))} à qui offrir un cadeau.`,i];
-  return[`Avec ${n} participants, le tirage est impossible si ${who(a)} ${two?`et ${who(b)} forment un duo interdit`:`ne peut pas offrir à ${who(b)}`}.`,i];
+  if(n===3&&two)return[T.block3(who(a),who(b),who(ids.find(x=>x!==a&&x!==b))),i];
+  return[(two?T.block2:T.block1)(n,who(a),who(b)),i];
 }
 
 /* Tirage */
@@ -529,41 +649,43 @@ function launch(){
   $('toast').hidden=true;
   const seen=new Map(),bad=[];let empty=0;
   S.people.forEach(p=>{const k=p.n.trim().toLocaleLowerCase('fr');if(!k){empty++;bad.push(p)}else if(seen.has(k))bad.push(p);seen.set(k,1)});
-  if(bad.length){$('drawerr').textContent=empty?`Il manque ${empty} prénom${empty>1?'s':''}.`:'Deux personnes ont le même prénom : ajoute une initiale.';bad.forEach(p=>$('n'+p.id).classList.add('bad'));$('n'+bad[0].id).focus();return}
+  if(bad.length){$('drawerr').textContent=empty?T.missing(empty):T.twins;bad.forEach(p=>$('n'+p.id).classList.add('bad'));$('n'+bad[0].id).focus();return}
   const r=drawPairs(S.people.map(p=>p.id),S.ex);
-  if(!r){const[m,i]=blocked(S.ex);$('drawerr').textContent=i<0?m:m+' Autorise ce duo ou ajoute une personne.';$('allow').hidden=i<0;$('allow').onclick=()=>change('Duo autorisé',()=>S.ex.splice(i,1));return}
+  if(!r){const[m,i]=blocked(S.ex);$('drawerr').textContent=i<0?m:m+T.orAllow;$('allow').hidden=i<0;$('allow').onclick=()=>change(T.allowed,()=>S.ex.splice(i,1));return}
   const order=S.people.map(p=>p.id);r.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
-  if(S.mis){let m=[];r.forEach(p=>{if(!m.length)m=shuffle(MISSIONS.map((_,i)=>i));p.push(m.pop())})}
+  if(S.mis){let m=[];r.forEach(p=>{if(!m.length)m=shuffle(T.missions.map((_,i)=>i));p.push(m.pop())})}
   S.people.forEach(p=>p.n=p.n.trim());
   S.pairs=r;S.seen=[];S.sent=[];S.saved=false;S.shown=false;$('drawerr').textContent='';$('toast').hidden=true;render();
   scrollTo({top:0,behavior:calm.matches?'auto':'smooth'});jingle();
   if(!calm.matches){const gap=Math.min(220,2000/r.length);$('socks').style.setProperty('--gap',gap+'ms');const li=[...$('socks').children];li.forEach(x=>x.classList.add('drop'));setTimeout(()=>li.forEach(x=>x.classList.remove('drop')),gap*r.length+2000);
-    knitWords(['HO HO','HO']);setTimeout(()=>knitWords(['SANTA','SECRET']),3800)}
+    knitWords(['HO HO','HO']);setTimeout(()=>knitWords(T.words),3800)}
 }
 $('draw').onclick=launch;
-$('redo').onclick=()=>ask('Refaire le tirage ?','Les secrets déjà découverts et les codes déjà envoyés ne seront plus valables.','Refaire le tirage',()=>{migrate(true);launch()});
-$('edit').onclick=()=>ask('Modifier les participants ?','Le tirage actuel sera effacé. Les prénoms et les règles restent.','Effacer le tirage',()=>{S.pairs=null;migrate(true);render()});
-$('all').onclick=()=>S.shown?(S.shown=false,after(),save()):ask('Tout révéler ?','Tout le monde verra qui offre à qui.','Tout révéler',()=>{S.shown=true;after();save();confetti();tada()});
-const mark=(id,el)=>{if(!S.sent.includes(id))S.sent.push(id);save();el.closest('li').querySelector('small').textContent='Message préparé'};
+$('redo').onclick=()=>ask(...T.redoQ,()=>{migrate(true);launch()});
+$('edit').onclick=()=>ask(...T.editQ,()=>{S.pairs=null;migrate(true);render()});
+$('all').onclick=()=>S.shown?(S.shown=false,after(),save()):ask(...T.allQ,()=>{S.shown=true;after();save();confetti();tada()});
+const mark=(id,el)=>{if(!S.sent.includes(id))S.sent.push(id);save();el.closest('li').querySelector('small').textContent=T.ready};
 $('send').onclick=async e=>{const w=e.target.closest('[data-wa]');if(w)mark(+w.dataset.wa,w);const b=e.target.closest('[data-copy]');if(!b)return;const id=+b.dataset.copy,m=message(id);
-  await copy(m,`Message pour ${nameOf(id)} copié`);mark(id,b)};
+  await copy(m,T.copied(nameOf(id)));mark(id,b)};
+$('send').onchange=e=>{const id=+e.target.dataset.ml;if(!id)return;S.ml={...S.ml,[id]:e.target.value};S.sent=S.sent.filter(x=>x!==id);after();save();$('ml'+id).focus()};
 async function copy(m,ok){
   try{await navigator.clipboard.writeText(m);say(ok)}
   catch{$('msg').value=m;$('msgD').showModal();$('msg').select()}
 }
-for(const b of document.querySelectorAll('.save'))b.onclick=async()=>{await copy(SITE+'#'+backup(),'Lien de sauvegarde copié : colle-le dans tes notes');S.saved=true;after();save()};
+for(const b of document.querySelectorAll('.save'))b.onclick=async()=>{await copy(SITE+'#'+backup(),T.savedToast);S.saved=true;after();save()};
 $('msgN').onclick=()=>$('msgD').close();
 
 /* Révélation */
 const PARCEL='<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M34 88H166V186H34Z" fill="#fff"/><path d="M34 88H60V186H34Z" fill="#e2707f" opacity=".35"/><path d="M88 88H112V186H88Z" fill="#14513a"/><g class="lid"><path d="M24 60H176V92H24Z" fill="#fff"/><path d="M24 86H176V92H24Z" fill="#e2707f"/><path d="M88 60H112V92H88Z" fill="#14513a"/><path d="M100 60C60 6 30 30 46 50Q58 62 100 60C140 6 170 30 154 50Q142 62 100 60" fill="#14513a"/><path d="M100 60C74 34 58 34 60 46Q66 56 100 60C126 34 142 34 140 46Q134 56 100 60" fill="#1d6b4c"/></g></svg>';
 function reveal(o,id){
   const[g,r,bud,dare,mis,day]=o,B=$('revbox');
-  const first=()=>{B.innerHTML=`<h2>${id?`Passe l'écran à ${esc(g)}`:`Bonjour ${esc(g)} !`}</h2><p>${id?S.seen.includes(id)?`Attention, ce secret a déjà été ouvert. Continue seulement si tu es ${esc(g)}.`:'Les autres ferment les yeux.':'Vérifie que personne ne regarde.'}</p><div class="row"><button id="rN">Fermer</button><button class="go" id="rY">Je suis ${esc(g)}</button></div>`;$('rN').onclick=()=>$('rev').close();$('rY').onclick=second};
-  const second=()=>{B.innerHTML=`<h2>Touche le paquet</h2><button id="parcel" aria-label="Ouvrir le paquet">${PARCEL}</button>`;$('parcel').focus();$('parcel').onclick=()=>{$('parcel').onclick=null;$('parcel').classList.add('opening');tada();setTimeout(third,calm.matches?0:480)}};
+  const first=()=>{B.innerHTML=`<h2>${id?T.pass(esc(g)):T.hello(esc(g))}</h2><p>${id?S.seen.includes(id)?T.again(esc(g)):T.eyes:T.alone}</p><div class="row"><button id="rN">${T.close}</button><button class="go" id="rY">${T.iam(esc(g))}</button></div>`;$('rN').onclick=()=>$('rev').close();$('rY').onclick=second};
+  const second=()=>{B.innerHTML=`<h2>${T.tapBox}</h2><button id="parcel" aria-label="${T.openBox}">${PARCEL}</button>`;$('parcel').focus();$('parcel').onclick=()=>{$('parcel').onclick=null;$('parcel').classList.add('opening');tada();setTimeout(third,calm.matches?0:480)}};
   const third=()=>{
     if(!$('rev').open)return;
-    const d=/^\d{4}-\d\d-\d\d$/.test(day)?new Date(day+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'';
-    B.innerHTML=`<p>${esc(g)}, tu offres un cadeau à</p><div class="big">${esc(r)}</div><div class="info">${+bud?`<p>Budget : <b>${+bud} €</b></p>`:''}${d?`<p>Rendez-vous <b>${d}</b></p>`:''}${dare>0&&DARES[dare]?`<p>Défi : <b>${DARES[dare][0]}</b>. ${DARES[dare][1]}</p>`:''}${MISSIONS[mis]?`<p>Ta mission de lutin : <b>${MISSIONS[mis]}</b></p>`:''}</div><button class="go" id="rE">C'est noté, cacher</button>`;
+    const d=/^\d{4}-\d\d-\d\d$/.test(day)?new Date(day+'T12:00').toLocaleDateString(T.locale,{weekday:'long',day:'numeric',month:'long'}):'';
+    const info=[+bud&&T.bud(+bud),d&&T.date(d),dare>0&&T.dares[dare]&&T.dare(...T.dares[dare]),T.missions[mis]&&T.mission(T.missions[mis])].filter(Boolean);
+    B.innerHTML=`<p>${T.youGive(esc(g))}</p><div class="big">${esc(r)}</div><div class="info">${info.map(x=>`<p>${x}</p>`).join('')}</div><button class="go" id="rE">${T.hide}</button>`;
     $('rE').onclick=()=>$('rev').close();$('rE').focus();confetti();
     if(id&&!S.seen.includes(id)){S.seen.push(id);save()}
   };
@@ -578,25 +700,30 @@ const openCode=()=>{$('codeerr').textContent='';$('code').value='';$('codeD').sh
 function openSecret(txt){
   const b=readBackup(txt),o=b?null:dec(txt);if(!b&&!o)return false;
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
-  if(o){reveal(o);return true}
-  const go=()=>{S={...S,...b};render();scrollTo({top:0});say('Tirage retrouvé')};
-  S.pairs||S.people.some(p=>p.n.trim())?ask('Retrouver le tirage sauvegardé ?',`Le tirage de ${b.people.length} personnes remplacera ce qui est affiché sur cet appareil.`,'Retrouver le tirage',go):go();
+  if(o){if(Object.hasOwn(TXT,o[6]))useLang(o[6]);reveal(o);return true}
+  const go=()=>{S={...S,...b};render();scrollTo({top:0});say(T.backOk)};
+  S.pairs||S.people.some(p=>p.n.trim())?ask(...T.backQ(b.people.length),go):go();
   return true;
 }
-$('codeY').onclick=()=>{if(!openSecret($('code').value))$('codeerr').textContent='Ce code est incomplet. Recopie tout le message, jusqu\'à la dernière lettre.'};
+$('codeY').onclick=()=>{if(!openSecret($('code').value))$('codeerr').textContent=T.badCode};
 /* Le code est retiré de l'adresse dès l'ouverture, pour ne pas rester affiché. */
 function route(){
   const h=location.hash;if(!/^#(NOEL|TIRAGE)-/i.test(h))return;
   try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-  if(!openSecret(h)){openCode();$('codeerr').textContent='Ce lien est incomplet. Demande qu\'on te renvoie le message, ou colle-le ici en entier.'}
+  if(!openSecret(h)){openCode();$('codeerr').textContent=T.badLink}
 }
 addEventListener('hashchange',route);
-$('snd').onclick=()=>{S.snd=!S.snd;$('snd').setAttribute('aria-pressed',S.snd);save();if(S.snd)welcome();else hush();say(S.snd?'Musique et sons activés':'Musique et sons coupés')};
+$('snd').onclick=()=>{S.snd=!S.snd;$('snd').setAttribute('aria-pressed',S.snd);save();if(S.snd)welcome();else hush();say(S.snd?T.sndOn:T.sndOff)};
+
+/* Change la langue affichée. Un lien personnel l'impose pour la visite, seul le bouton l'enregistre. */
+const useLang=l=>{if(l===L)return;setLang(l);$('exerr').textContent='';$('toast').hidden=true;render();knitWords(T.words)};
+$('lang').onclick=()=>{const l=LANGS[(LANGS.indexOf(L)+1)%LANGS.length];try{localStorage.setItem(LKEY,l)}catch{}useLang(l)};
 
 /* Démarrage */
 function start(d){
   let s=good(d)?d:null;if(!s)try{const l=JSON.parse(localStorage.getItem(KEY));if(good(l))s=l}catch{}
   if(s){S={...S,v:1,...s};if(!S.pairs)migrate()}
+  setLang(firstLang());words=T.words;
   garland();render();build();castOn();
   let w=cv.clientWidth;const ro=new ResizeObserver(()=>{if(cv.clientWidth!==w){w=cv.clientWidth;rowsShown=999;build()}});ro.observe(cv);
   setInterval(snow,170);
